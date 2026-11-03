@@ -40,7 +40,7 @@ dev = [
     "httpx2",
     "ruff",
     "pre-commit",
-    # The containers of the integration tests, PostgreSQL.
+    # The containers of the integration tests, PostgreSQL and the madmp image.
     "testcontainers",
 ]
 

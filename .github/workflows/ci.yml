@@ -116,7 +116,8 @@ jobs:
 
   # The unit and integration tests, and the coverage of the package. The
   # integration tests start their postgres containers with the runner's
-  # docker. The coverage of each file goes to the summary of the run.
+  # docker, and build the madmp image there. The coverage of each file goes to
+  # the summary of the run.
   test-coverage:
     runs-on: ubuntu-latest
     steps:

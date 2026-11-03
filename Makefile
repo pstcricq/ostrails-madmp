@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync ci clean
+.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build ci clean
 .SILENT:
 
 # Blank line once at the top of the output, then one after each command.
@@ -33,6 +33,9 @@ OUT ?=
 
 # What `make test-coverage` adds to pytest, its options; unset, nothing.
 ARGS ?=
+
+# The image `make image-build` builds, its name and tag.
+IMAGE ?= madmp:local
 
 # The file of values the targets below that need some read, when it exists:
 # .env; ENV_FILE=<file> gives another. A variable of the environment replaces
@@ -123,6 +126,11 @@ dsw-submission: ## Set DSW's submission service for the templates it holds
 	$(call run,$(RUN_ENV) madmp dsw submission)
 
 dsw-sync: dsw-admin dsw-publish dsw-submission ## Run dsw-admin, dsw-publish, then dsw-submission
+
+##@ Image (docker)
+
+image-build: ## Build the madmp image of this checkout (IMAGE=madmp:local)
+	$(call run,docker build -t $(IMAGE) .)
 
 ##@ Tests
 
