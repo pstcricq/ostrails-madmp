@@ -2,7 +2,8 @@
 by testcontainers once per session on a free port of the docker daemon of
 DOCKER_HOST, and removed at the end; without docker the tests are skipped,
 under CI they fail. ``conn`` and ``database`` give each test an empty database,
-migrated.
+migrated
+and synced.
 """
 
 import os
@@ -14,7 +15,7 @@ import pytest
 from psycopg.conninfo import conninfo_to_dict
 from testcontainers.community.postgres import PostgresContainer
 
-from madmp.store import Database, migrate
+from madmp.store import Database, migrate, sync
 
 IMAGE = "postgres:17.5"
 PASSWORD = "test"
@@ -50,11 +51,13 @@ def server() -> Generator[str, None, None]:
 
 @pytest.fixture()
 def conn(server):
-    """A connection to an empty, migrated database."""
+    """A connection to an empty, migrated database, holding the definitions of
+    the repository."""
     with psycopg.connect(server, autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE")
         conn.execute("CREATE SCHEMA public")
         migrate(conn)
+        sync(conn)
         yield conn
 
 
