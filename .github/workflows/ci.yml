@@ -108,6 +108,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - *setup-uv
-      - *install
+      - &install-store
+        name: Install the locked environment
+        run: uv sync --locked --extra store
       - name: The unit tests
         run: make test-unit
+
+  # The unit and integration tests, and the coverage of the package. The
+  # integration tests start their postgres containers with the runner's
+  # docker. The coverage of each file goes to the summary of the run.
+  test-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - *setup-uv
+      - *install-store
+      - name: The tests and their coverage
+        run: make test-coverage ARGS="--cov-report=term --cov-report=markdown-append:$GITHUB_STEP_SUMMARY"

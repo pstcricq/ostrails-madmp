@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install lint format pre-commit test-unit validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate ci clean
+.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate ci clean
 .SILENT:
 
 # Blank line once at the top of the output, then one after each command.
@@ -31,6 +31,15 @@ PROJECT ?=
 # Where `make packages-generate` writes the packages it builds; unset, nowhere.
 OUT ?=
 
+# What `make test-coverage` adds to pytest, its options; unset, nothing.
+ARGS ?=
+
+# The file of values the targets below that need some read, when it exists:
+# .env; ENV_FILE=<file> gives another. A variable of the environment replaces
+# its own. ENV_FILE= reads the environment alone.
+ENV_FILE = $(wildcard .env)
+RUN_ENV = $(RUN) $(if $(ENV_FILE),--env-file $(ENV_FILE))
+
 help: ## Show this help
 	awk 'BEGIN {FS = ":.*##"; printf "Usage: make \033[36m<target>\033[0m\n\n"} \
 		/^[a-zA-Z0-9_-]+:.*##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 } \
@@ -40,8 +49,13 @@ help: ## Show this help
 ##@ Environment
 
 install: ## Install the locked environment and the git hooks
-	$(call run,$(UV) sync)
+	$(call run,$(UV) sync --extra store)
 	$(call run,$(RUN) pre-commit install)
+
+##@ Config (madmp config, ENV_FILE=.env)
+
+config: ## Show the settings madmp reads, the secrets masked
+	$(call run,$(RUN_ENV) madmp config show)
 
 ##@ Quality
 
@@ -84,18 +98,29 @@ assess-conformance: ## Check DMP=<file or dir> against the rules it pins
 packages-generate: ## Build and check every KM and template (OUT=, PROJECT=)
 	$(call run,$(RUN) madmp packages generate $(if $(OUT),--out $(OUT)) $(PROJECT))
 
+##@ Store (madmp store, ENV_FILE=.env)
+
+store-migrate: ## Bring the tables to this version's schema
+	$(call run,$(RUN_ENV) madmp store migrate)
+
 ##@ Tests
 
 test-unit: ## Run the tests that need only the repository
 	$(call run,$(RUN) pytest tests/unit -q)
 
+test-integration: ## Run the tests that need a PostgreSQL (docker)
+	$(call run,$(RUN) pytest tests/integration -q)
+
+test-coverage: ## Run both, list the lines left uncovered, fail under 95%
+	$(call run,$(RUN) pytest tests/unit tests/integration -q --cov $(ARGS))
+
 ##@ CI
 
-ci: lint pre-commit validate-all packages-generate test-unit ## Everything the CI checks, in this order
+ci: lint pre-commit validate-all packages-generate test-coverage ## Everything the CI checks, in this order
 
 ##@ Cleanup
 
-clean: ## Remove the caches, keep .venv
+clean: ## Remove the caches and the coverage data, keep .venv
 	find . -type d -name __pycache__ -not -path "./.venv/*" -exec rm -rf {} +
-	rm -rf .venv/.pytest_cache .venv/.ruff_cache
+	rm -rf .venv/.pytest_cache .venv/.ruff_cache .venv/.coverage .venv/htmlcov
 	$(call run,echo "Cleaning Done.")

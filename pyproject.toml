@@ -20,14 +20,25 @@ authors = [
 
 # The oldest Python accepted; .python-version names the one uv installs.
 requires-python = ">=3.12"
-dependencies = ["jsonschema>=4", "pyyaml", "jinja2"]
+dependencies = ["jsonschema>=4", "pyyaml", "jinja2", "pydantic-settings"]
 
 # The madmp command, installed by `uv sync`.
 [project.scripts]
 madmp = "madmp.cli:main"
 
+# store: the driver of the DMP database.
+[project.optional-dependencies]
+store = ["psycopg[binary]>=3.2"]
+
 [dependency-groups]
-dev = ["pytest", "ruff", "pre-commit"]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "pre-commit",
+    # The containers of the integration tests, PostgreSQL.
+    "testcontainers",
+]
 
 # Any other uv refuses to run on this project.
 [tool.uv]
@@ -36,6 +47,20 @@ required-version = "==0.12.5"
 # pytest's cache inside .venv.
 [tool.pytest.ini_options]
 cache_dir = ".venv/.pytest_cache"
+
+# The coverage of the package by the unit and integration tests, failing under
+# 95%; its data and its HTML report inside .venv.
+[tool.coverage.run]
+source = ["src/madmp"]
+data_file = ".venv/.coverage"
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+
+[tool.coverage.html]
+directory = ".venv/htmlcov"
 
 # ruff's default rules, its cache inside .venv.
 [tool.ruff]

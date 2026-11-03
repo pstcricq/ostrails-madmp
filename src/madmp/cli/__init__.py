@@ -1,21 +1,24 @@
 """The ``madmp`` command, a group of commands per area. The exit code is 0
-when every item passed, 1 otherwise.
+when every item passed, 1 otherwise, a variable whose value does not hold
+among them.
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 
-from madmp.cli import assess, packages, validate
+from madmp.cli import assess, config, packages, store, validate
+from madmp.errors import SettingsError
 
-GROUPS = (validate, assess, packages)
+GROUPS = (config, validate, assess, packages, store)
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="madmp",
-        description="maDMP definitions, the assessment of DMPs and the DS Wizard "
-        "packages.",
+        description="The settings, the maDMP definitions, the assessment of "
+        "DMPs, the DS Wizard packages and the DMP database.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for group in GROUPS:
@@ -25,4 +28,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    return args.run(args)
+    try:
+        return args.run(args)
+    except SettingsError as err:
+        print(f"FAIL {err}", file=sys.stderr)
+        return 1
