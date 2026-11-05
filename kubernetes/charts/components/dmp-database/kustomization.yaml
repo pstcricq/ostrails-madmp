@@ -1,0 +1,7 @@
+# The PostgreSQL server of the DMPs, when STACK_SERVERS names dmp-database.
+# Left out of the stack otherwise.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - postgres.yaml

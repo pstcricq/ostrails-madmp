@@ -1,0 +1,120 @@
+# MinIO, the S3 server of DSW's files: its disk, the pod, its name on the
+# network (dsw-minio), and its ingress for the download links.
+
+# The disk, kept when the pod is replaced.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+# Recreate: one pod at a time on the disk.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dsw-minio
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: dsw-minio
+  template:
+    metadata:
+      labels:
+        app: dsw-minio
+    spec:
+      containers:
+        - name: minio
+          # pgsty build, a community fork of MinIO.
+          image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          args:
+            - server
+            - /data
+          ports:
+            - name: s3
+              containerPort: 9000
+          # The account, read at every start, under the names DSW reads: a
+          # changed S3_PASSWORD takes at the next deployment.
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: madmp-secrets
+                  key: S3_USER
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: madmp-secrets
+                  key: S3_PASSWORD
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: s3
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: minio-data
+---
+# The name on the network. DSW's pods reach MinIO at S3_URL, through the
+# ingress, as the browser does. dsw-minio-prepare goes by this name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dsw-minio
+spec:
+  selector:
+    app: dsw-minio
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+---
+# The entrance of S3 from outside the cluster, for the download links, on a
+# host of its own, read from S3_URL, from the root. proxy-body-size is
+# the largest file ingress-nginx accepts, 1 MB by default, 0 for no limit; other
+# controllers leave the annotation aside.
+#   <s3 host>/  -> dsw-minio
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dsw-minio
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+spec:
+  rules:
+    - host: placeholder
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dsw-minio
+                port:
+                  name: s3

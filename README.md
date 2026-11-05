@@ -1,6 +1,6 @@
 # madmp
 
-[![CI](https://github.com/pstcricq/ostrails-madmp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pstcricq/ostrails-madmp/actions/workflows/ci.yml) [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org) [![uv](https://img.shields.io/badge/uv-0.12.5-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/) [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff) [![FastAPI](https://img.shields.io/badge/FastAPI-DMP%20API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org) [![DS Wizard 4.31](https://img.shields.io/badge/DS%20Wizard-4.31-1F6FB2)](https://ds-wizard.org) [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yaml) [![License Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![CI](https://github.com/pstcricq/ostrails-madmp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pstcricq/ostrails-madmp/actions/workflows/ci.yml) [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org) [![uv](https://img.shields.io/badge/uv-0.12.5-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/) [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff) [![FastAPI](https://img.shields.io/badge/FastAPI-DMP%20API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org) [![DS Wizard 4.31](https://img.shields.io/badge/DS%20Wizard-4.31-1F6FB2)](https://ds-wizard.org) [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yaml) [![Kubernetes 1.30](https://img.shields.io/badge/Kubernetes-1.30-326CE5?logo=kubernetes&logoColor=white)](kubernetes) [![License Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 Machine-actionable Data Management Plans (maDMPs) following the [RDA DMP Common Standard](https://github.com/RDA-DMP-Common/RDA-DMP-Common-Standard), extended by the [OSTrails Application Profile for maDMPs](https://docs.ostrails.eu/en/latest/commons/dmp/application-profile.html).
 
@@ -42,7 +42,8 @@ flowchart LR
 | [`src/madmp/`](src/madmp) | the `madmp` command: validation, assessment, DS Wizard packages, DMP database, DMP API, DS Wizard instance |
 | [`Dockerfile`](Dockerfile) | the madmp image, which serves the DMP API and runs any `madmp` command |
 | [`compose.yaml`](compose.yaml) | the stack under Docker Compose, the DMP API and DS Wizard with their servers; [`compose.dev.yaml`](compose.dev.yaml) builds its madmp image from this checkout |
-| [`.env.example`](.env.example) | the values of the stack under docker and of the make targets; copied to `.env`, its empty keys filled in |
+| [`.env.example`](.env.example) | the values of the stack, under docker and on Kubernetes, and of the make targets; copied to `.env` and to `kubernetes/.env`, its keys filled in |
+| [`kubernetes/`](kubernetes) | the same stack on Kubernetes: its charts (`charts/`), its scripts (`scripts/`) and its local cluster (`k3d.yaml`) |
 | [`tests/`](tests) | the unit and integration tests, laid out like `src/madmp/`, the smoke tests, and the DMPs they assess (`tests/fixtures/`) |
 
 ## Requirements
@@ -50,6 +51,7 @@ flowchart LR
 - Python 3.12 and [uv](https://docs.astral.sh/uv/) 0.12.5
 - make
 - Docker, for the integration tests, the image and the stack
+- kubectl, envsubst (gettext) and [kubeconform](https://github.com/yannh/kubeconform), for the stack on Kubernetes, and [k3d](https://k3d.io) for its local cluster
 
 ## Quick start
 
@@ -116,7 +118,7 @@ Under Docker Compose, `dsw-server-prepare` runs these three at every start.
 
 ## Deploy
 
-The stack runs the DMP API and DS Wizard, with the servers they need: a PostgreSQL for the DMPs, one for DS Wizard, and MinIO for DS Wizard's files. `STACK_SERVERS` says which of the three it runs, on this machine as on a server; any other is outside the stack, at the address its values give.
+The stack runs the DMP API and DS Wizard, with the servers they need: a PostgreSQL for the DMPs, one for DS Wizard, and MinIO for DS Wizard's files. `STACK_SERVERS` says which of the three it runs, under Docker as on Kubernetes, on this machine as on a server; any other is outside the stack, at the address its values give.
 
 ```mermaid
 flowchart LR
@@ -140,7 +142,7 @@ flowchart LR
 cp .env.example .env
 ```
 
-Fill in every key, each with the example above it, or the command that makes its value: `(docker)` and `(server)` say which case an example is for. Then:
+Fill in every key but that of the last section, each with the example above it, or the command that makes its value: `(docker)`, `(k3d)` and `(server)` say which case an example is for. Then:
 
 ```bash
 make docker-up
@@ -156,6 +158,19 @@ DS Wizard opens at http://localhost:8080/wizard, the DMP API at http://localhost
 | `make docker-down` | the stack stopped, its data kept |
 | `make docker-reset` | the stack and its data deleted |
 
+### Kubernetes
+
+```bash
+cp .env.example kubernetes/.env
+```
+
+Fill in every key the same way, `(k3d)` for the local cluster. Without this file, the values come from the environment.
+
+| | |
+|---|---|
+| `make k8s-check` | the objects of the stack, built from the values and checked against the Kubernetes schemas |
+| `make k3d-up`, `make k3d-down` | the local cluster created, deleted |
+
 ## Image
 
 ```bash
@@ -170,14 +185,14 @@ docker run --rm madmp:local madmp --help
 
 ## CI
 
-The same pipeline runs on GitHub and on GitLab, one job per make target of the same name, and `docker`, the stack under Docker Compose.
+The same pipeline runs on GitHub and on GitLab, one job per make target of the same name, and one per stack, `docker` and `k8s`.
 
 | | GitHub Actions | GitLab CI |
 |---|---|---|
 | Checks | lint, hooks, validation, packages, unit tests, unit and integration tests with their coverage | the same |
-| Stack | `docker`, the stack started twice on the runner, then `make test-smoke` | the same job on a dind daemon |
+| Stacks | `docker`, the stack started twice on the runner, then `make test-smoke`, and `k8s`, its check | the same jobs, `docker` on a dind daemon |
 
-`make ci` runs every check of the CI but the stack on this machine.
+`make ci` runs every check of the CI but the stacks on this machine.
 
 ## Test
 
@@ -186,7 +201,7 @@ make test-coverage
 make lint
 ```
 
-`make test-coverage` runs the unit and integration tests, lists the lines they leave uncovered, and fails under 95%; `ARGS=--cov-report=html` also writes the report into `.venv/htmlcov`. `make test-unit` needs nothing but the repository. `make test-integration` starts a PostgreSQL with docker, and checks the DMP database, the API, the image, and the document each project version's template renders. `make test-smoke` follows a researcher on the stack running on this machine: an empty document refused, a filled one stored, then its next version. These versions are kept: run it on a test stack. `make lint` checks the Python, `make format` fixes what it can, `make pre-commit` runs every hook on every file.
+`make test-coverage` runs the unit and integration tests, lists the lines they leave uncovered, and fails under 95%; `ARGS=--cov-report=html` also writes the report into `.venv/htmlcov`. `make test-unit` needs nothing but the repository. `make test-integration` starts a PostgreSQL with docker, and checks the DMP database, the API, the image, and the document each project version's template renders. `make test-smoke` follows a researcher on the stack running on this machine: an empty document refused, a filled one stored, then its next version. These versions are kept: run it on a test stack. `make lint` checks the Python and the shell scripts, `make format` fixes what it can, `make pre-commit` runs every hook on every file.
 
 ## Licence
 

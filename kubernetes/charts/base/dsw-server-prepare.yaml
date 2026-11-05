@@ -1,0 +1,49 @@
+# Creates DSW's administrator, DSW_ADMIN_USER, on a new instance, or logs in as
+# it, and deletes the demo accounts. Then publishes the KMs and the document
+# templates of the image DSW lacks, sets its submission service, and stops.
+#   restartPolicy Never       up to 2 retries on an error, each in a new pod
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dsw-server-prepare
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: dsw-server-prepare
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: dsw-server-prepare
+          image: madmp:placeholder
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          # The image's shell, for the three commands in order.
+          command:
+            - sh
+            - -c
+            - madmp dsw admin && madmp dsw publish && madmp dsw submission
+          # These only. DSW's API is reached inside the stack.
+          env:
+            - name: DSW_API_URL
+              value: http://dsw-server:3000/wizard-api
+            - name: DSW_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: madmp-secrets
+                  key: DSW_ADMIN_USER
+            - name: DSW_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: madmp-secrets
+                  key: DSW_ADMIN_PASSWORD
+            - name: DMP_API_TEMPLATE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: madmp-secrets
+                  key: DMP_API_TEMPLATE_TOKEN

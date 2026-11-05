@@ -28,7 +28,7 @@ SERVICE_DESCRIPTION = (
 )
 
 # Where DSW sends a submitted document: the DMP API, by the name and the port
-# of its service in the stack.
+# of its service, the same under docker compose and on Kubernetes.
 SUBMISSION_URL = "http://dmp-api:8081/dmp-api/templates"
 
 # The format a submitted document is rendered in, the one the template names.

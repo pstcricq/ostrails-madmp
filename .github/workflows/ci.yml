@@ -1,7 +1,7 @@
-# One job per make target of the same name, in parallel, and docker, the stack
-# under Docker Compose. A job that needs the environment installs it with `uv
-# sync --locked`, which fails when uv.lock no longer matches pyproject.toml,
-# and UV_LOCKED keeps every `uv run` on uv.lock.
+# One job per make target of the same name, in parallel, and one per stack,
+# docker and k8s. A job that needs the environment installs it with `uv sync
+# --locked`, which fails when uv.lock no longer matches pyproject.toml, and
+# UV_LOCKED keeps every `uv run` on uv.lock.
 name: CI
 
 on:
@@ -133,9 +133,9 @@ jobs:
   # dsw-server-prepare downloads what is published, by links into MinIO, and
   # changes nothing. Then a researcher followed on it, make test-smoke.
   #
-  # The values of a test stack: the addresses in the env of the job, the
-  # other variables, then the secrets, generated with openssl at each run and
-  # masked in the logs.
+  # The values of a test stack, shared with Kubernetes: what differs per
+  # target in the env of its jobs, the other variables, then the secrets,
+  # generated with openssl at each run and masked in the logs.
   docker:
     runs-on: ubuntu-latest
     env:
@@ -144,7 +144,8 @@ jobs:
       S3_URL: http://dsw-minio.localhost:9000
     steps:
       - uses: actions/checkout@v5
-      - name: The test values
+      - &test-values
+        name: The test values
         run: |
           variable() { printf '%s=%s\n' "$1" "$2" >> "$GITHUB_ENV"; }
           secret() {
@@ -187,3 +188,23 @@ jobs:
       - name: What every service did
         if: failure()
         run: make docker-ps docker-logs n=50
+
+  # The same test values, the addresses through the cluster's ingress, and
+  # Kubernetes' own key: the charts checked with them. kubectl, envsubst and
+  # curl come with the runner, kubeconform from its release.
+  k8s:
+    runs-on: ubuntu-latest
+    env:
+      DSW_CLIENT_URL: http://localhost:8090/wizard
+      DSW_API_URL: http://localhost:8090/wizard-api
+      S3_URL: http://dsw-minio.localhost:8090
+      INGRESS_CLASS: traefik
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
+            | sudo tar -xz -C /usr/local/bin kubeconform
+      - *test-values
+      - name: Check the values and the charts
+        run: make k8s-check

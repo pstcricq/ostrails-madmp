@@ -1,0 +1,61 @@
+# The local Kubernetes cluster: k3s run by k3d in Docker containers.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: madmp-cluster
+
+# One node, which both manages the cluster and runs the pods.
+servers: 1
+agents: 0
+
+# The Kubernetes version of the clusters the stack targets, which this one
+# runs.
+image: rancher/k3s:v1.30.10-k3s1
+
+# The Kubernetes API, for kubectl: 127.0.0.1:6550 on this machine.
+kubeAPI:
+  hostIP: "127.0.0.1"
+  hostPort: "6550"
+
+# 127.0.0.1:8090 on this machine -> port 8090 of the cluster, where Traefik
+# (the ingress) routes to the pods.
+ports:
+  - port: 127.0.0.1:8090:8090
+    nodeFilters:
+      - loadbalancer
+
+# What k3s applies when the cluster starts, for one S3_URL in the browser and
+# in the pods, http://dsw-minio.localhost:8090. Traefik listens on 8090 in the
+# cluster too, and CoreDNS, its DNS, gives the pods Traefik's address for
+# dsw-minio.localhost, a name the browser takes for this machine.
+files:
+  - source: |
+      apiVersion: helm.cattle.io/v1
+      kind: HelmChartConfig
+      metadata:
+        name: traefik
+        namespace: kube-system
+      spec:
+        valuesContent: |
+          ports:
+            web:
+              exposedPort: 8090
+      ---
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: coredns-custom
+        namespace: kube-system
+      data:
+        dsw-minio.override: |
+          rewrite name exact dsw-minio.localhost traefik.kube-system.svc.cluster.local
+    destination: k3s-manifests-custom/dsw-minio-localhost.yaml
+    nodeFilters:
+      - server:*
+
+# Adds the context k3d-madmp-cluster to ~/.kube/config. It becomes the
+# current one only if none is set.
+options:
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: false

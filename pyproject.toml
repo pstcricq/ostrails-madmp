@@ -39,6 +39,8 @@ dev = [
     # What FastAPI's TestClient drives the API through.
     "httpx2",
     "ruff",
+    # shellcheck, as a binary in .venv.
+    "shellcheck-py",
     "pre-commit",
     # The containers of the integration tests, PostgreSQL and the madmp image.
     "testcontainers",

@@ -1,6 +1,7 @@
 """What the submission service says, read from the environment, and when it is
 written, against an instance written for the tests."""
 
+import re
 from urllib.parse import urlsplit
 
 import pytest
@@ -42,10 +43,14 @@ def _packages(definition):
 # Where the service sends a document
 
 
-def test_a_document_goes_to_the_api_of_the_stack():
+def test_a_document_goes_to_the_api_of_either_stack():
     url = urlsplit(SUBMISSION_URL)
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]
     assert compose[url.hostname]["ports"] == [f"127.0.0.1:{url.port}:{url.port}"]
+    chart = (ROOT / "kubernetes/charts/base/dmp-api.yaml").read_text()
+    service = re.search(r"kind: Service\n.*", chart, re.DOTALL)[0]
+    assert f"\n  name: {url.hostname}\n" in service
+    assert f"\n      port: {url.port}\n" in service
     assert "post" in app.openapi()["paths"][url.path]
 
 

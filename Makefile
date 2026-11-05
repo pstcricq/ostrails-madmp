@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset ci clean
+.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset k8s-check k3d-up k3d-down ci clean
 .SILENT:
 
 # Blank line once at the top of the output, then one after each command.
@@ -31,11 +31,22 @@ PROJECT ?=
 # Where `make packages-generate` writes the packages it builds; unset, nowhere.
 OUT ?=
 
+# Every shell script of the repository, for shellcheck.
+SCRIPTS := find . -name '*.sh' -not -path './.*/*'
+
 # docker compose on this machine: the madmp image built from this checkout
 # (compose.dev.yaml). docker compose reads .env itself. With every profile, it
 # reaches every container of the stack, whatever STACK_SERVERS is now.
 COMPOSE := docker compose -f compose.yaml -f compose.dev.yaml
 COMPOSE_ALL := $(COMPOSE) --profile "*"
+
+# The local Kubernetes cluster by its name in kubernetes/k3d.yaml
+# (metadata.name), and its context.
+CLUSTER := $(shell sed -n 's/^  name: \(..*\)/\1/p' kubernetes/k3d.yaml)
+CONTEXT := k3d-$(CLUSTER)
+# The Kubernetes version of its k3s image (rancher/k3s:v1.30.10-k3s1 ->
+# 1.30.10).
+KUBERNETES_VERSION := $(shell sed -n 's|^image: rancher/k3s:v\([0-9.]*\)-k3s.*|\1|p' kubernetes/k3d.yaml)
 
 # What `make test-coverage` adds to pytest, its options; unset, nothing.
 ARGS ?=
@@ -48,9 +59,11 @@ DMP_API ?= http://localhost:8081
 IMAGE ?= madmp:local
 
 # The file of values the targets below that need some read, when it exists:
-# .env; ENV_FILE=<file> gives another. A variable of the environment replaces
-# its own. ENV_FILE= reads the environment alone.
+# .env, and kubernetes/.env for k8s-*; ENV_FILE=<file> gives another. A
+# variable of the environment replaces its own. ENV_FILE= reads the
+# environment alone.
 ENV_FILE = $(wildcard .env)
+k8s-%: ENV_FILE = $(wildcard kubernetes/.env)
 RUN_ENV = $(RUN) $(if $(ENV_FILE),--env-file $(ENV_FILE))
 
 # The command that follows WITH_VALUES finds the values in its environment:
@@ -78,9 +91,10 @@ config: ## Show the settings madmp reads, the secrets masked
 
 ##@ Quality
 
-lint: ## Lint the Python (ruff check + format --check)
+lint: ## Lint the Python (ruff) and the shell scripts (shellcheck)
 	$(call run,$(RUN) ruff check .)
 	$(call run,$(RUN) ruff format --check .)
+	$(call run,$(SCRIPTS) -exec $(RUN) shellcheck -x {} + && echo "shellcheck: no issue")
 
 format: ## Format and auto-fix the Python
 	$(call run,$(RUN) ruff check --fix .)
@@ -167,6 +181,26 @@ docker-reset: ## Stop the stack and delete its volumes (its data)
 	printf 'Delete the volumes of the stack, its databases and its bucket? [y/N] ' && read ans && [ "$$ans" = y ]
 	$(call run,$(COMPOSE_ALL) down -v)
 
+##@ k3d (the local Kubernetes cluster, kubernetes/k3d.yaml)
+
+k3d-up: ## Create the local Kubernetes cluster
+	$(call run,k3d cluster create --config kubernetes/k3d.yaml --wait)
+
+# The current context unset when it was the cluster's, any other left as is.
+k3d-down: ## Delete the cluster and everything on it
+	current="$$(kubectl config current-context 2>/dev/null || true)"; \
+	k3d cluster delete $(CLUSTER); \
+	if [ "$$current" = $(CONTEXT) ]; then kubectl config unset current-context; fi; \
+	echo
+
+##@ Kubernetes (ENV_FILE=kubernetes/.env)
+
+# The objects built from the values, then each against the schema of its kind,
+# which kubeconform downloads.
+k8s-check: ## Build the objects and check them, no cluster
+	$(call run,objects="$$($(WITH_VALUES) bash kubernetes/scripts/render.sh)" && \
+		printf '%s\n' "$$objects" | kubeconform -strict -summary -kubernetes-version $(KUBERNETES_VERSION))
+
 ##@ Tests
 
 test-unit: ## Run the tests that need only the repository
@@ -184,7 +218,7 @@ test-smoke: ## Follow a researcher on a running stack (DMP_API=<address>)
 
 ##@ CI
 
-ci: lint pre-commit validate-all packages-generate test-coverage ## Everything the CI checks, in this order
+ci: lint pre-commit validate-all packages-generate test-coverage k8s-check ## Everything the CI checks, in this order
 
 ##@ Cleanup
 
