@@ -1,9 +1,8 @@
-"""A PostgreSQL for the tests of this directory: a container of IMAGE, started
-by testcontainers once per session on a free port of the docker daemon of
-DOCKER_HOST, and removed at the end; without docker the tests are skipped,
-under CI they fail. ``conn`` and ``database`` give each test an empty database,
-migrated
-and synced.
+"""A PostgreSQL for the tests of this directory: a container of the image of
+dmp-postgres in compose.yaml, started by testcontainers once per session on a
+free port of the docker daemon of DOCKER_HOST, and removed at the end; without
+docker the tests are skipped, under CI they fail. ``conn`` and ``database``
+give each test an empty database, migrated and synced.
 """
 
 import os
@@ -12,12 +11,15 @@ from collections.abc import Generator
 
 import psycopg
 import pytest
+import yaml
 from psycopg.conninfo import conninfo_to_dict
 from testcontainers.community.postgres import PostgresContainer
 
 from madmp.store import Database, migrate, sync
+from tests import ROOT
 
-IMAGE = "postgres:17.5"
+SERVICES = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]
+IMAGE = SERVICES["dmp-postgres"]["image"]
 PASSWORD = "test"
 
 

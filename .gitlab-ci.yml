@@ -1,5 +1,6 @@
-# One job per make target of the same name, in parallel. Every job installs
-# with `uv sync --locked`, which fails when uv.lock no longer matches
+# One job per make target of the same name, in parallel, and docker, the stack
+# under Docker Compose. Every job but docker installs with
+# `uv sync --locked`, which fails when uv.lock no longer matches
 # pyproject.toml, and UV_LOCKED keeps every `uv run` on uv.lock.
 
 # One image for every job, uv installed from PyPI on top, the version
@@ -15,11 +16,12 @@ variables:
   DEBIAN_FRONTEND: noninteractive
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
-# On a merge request, and on a push to the default branch.
+# On a merge request, a push to the default branch and a version tag (v1.0.0).
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v/
 
 stages:
   - report
@@ -75,8 +77,8 @@ validate-models:
     - make validate-models
 
 # A merge request is compared with where it left its target, a push to the
-# default branch with the commit it moved the branch from, anything else with
-# where it left origin/main.
+# default branch with the commit it moved the branch from, anything else, a
+# tag among them, with the default branch, fetched first.
 validate-frozen:
   extends: .python-git
   variables:
@@ -89,6 +91,9 @@ validate-frozen:
         base=$CI_MERGE_REQUEST_DIFF_BASE_SHA
       elif [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != 0000000000000000000000000000000000000000 ]; then
         base=$CI_COMMIT_BEFORE_SHA
+      else
+        git fetch -q origin "+refs/heads/$CI_DEFAULT_BRANCH:refs/remotes/origin/$CI_DEFAULT_BRANCH"
+        base=origin/$CI_DEFAULT_BRANCH
       fi
       make validate-frozen BASE="$base"
 
@@ -129,3 +134,66 @@ test-coverage:
     - *install-api
   script:
     - make test-coverage
+
+# The values of a test stack: the addresses in the variables of its job, the
+# other variables, then the secrets, generated with openssl at each run,
+# exported in the job's shell.
+.test-values:
+  before_script:
+    - &test-values |
+      export DMP_DB_HOST=dmp-postgres DMP_DB_PORT=5432 DMP_DB_NAME=dmp
+      export STACK_NAME=madmp STACK_SERVERS=dmp-database,dsw-database,storage
+      export MADMP_IMAGE=madmp MADMP_TAG=local
+      export DSW_DB_HOST=dsw-postgres DSW_DB_PORT=5432 DSW_DB_NAME=dsw
+      export S3_BUCKET=dsw
+      export DSW_ADMIN_USER=madmp-admin@example.com
+      export DSW_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+      for key in DMP_DB_USER DSW_DB_USER S3_USER; do
+        export "$key=user_$(openssl rand -hex 4)"
+      done
+      for key in DMP_DB_PASSWORD DMP_API_TEMPLATE_TOKEN DMP_API_READ_TOKEN \
+                 DMP_API_WRITE_TOKEN DSW_DB_PASSWORD S3_PASSWORD; do
+        export "$key=$(openssl rand -hex 24)"
+      done
+      export DSW_SECRET="$(openssl rand -hex 16)"
+      export DSW_RSA_PRIVATE_KEY="$(openssl genrsa -traditional 4096 2>/dev/null)"
+
+# On a dind daemon on the runner tagged `docker`, the stack started twice: the
+# second time, dsw-server-prepare changes nothing. make docker-up returns once
+# every healthcheck passes. Then a researcher followed on it, make test-smoke,
+# in a container on the network of the dind daemon, where the stack publishes
+# its ports. The daemon shares the checkout with the job.
+docker:
+  stage: report
+  tags:
+    - docker
+  image: docker:28
+  services:
+    - docker:28-dind
+  variables:
+    DSW_CLIENT_URL: http://localhost:8080/wizard
+    DSW_API_URL: http://localhost:3000/wizard-api
+    S3_URL: http://dsw-minio.localhost:9000
+    DOCKER_HOST: "tcp://docker:2375"
+    # Empty: dind serves plain TCP on 2375.
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - apk add --no-cache make openssl
+    - *test-values
+  script:
+    - make docker-up
+    - make docker-up
+    - |
+      docker run --rm --network host --add-host dsw-minio.localhost:127.0.0.1 \
+        -v "$CI_PROJECT_DIR:/repo" -w /repo -e UV_PROJECT_ENVIRONMENT=/venv \
+        -e UV_LOCKED -e DMP_API -e DMP_API_READ_TOKEN -e DSW_CLIENT_URL \
+        -e DSW_API_URL -e DSW_ADMIN_USER -e DSW_ADMIN_PASSWORD \
+        python:3.12.16-slim-trixie sh -c "
+          apt-get update -qq &&
+          apt-get install -y -qq --no-install-recommends make &&
+          pip install -q --root-user-action=ignore uv==0.12.5 &&
+          make test-smoke"
+  # A shell of its own: the values again, for compose.
+  after_script:
+    - *test-values
+    - make docker-ps docker-logs n=50

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build ci clean
+.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset ci clean
 .SILENT:
 
 # Blank line once at the top of the output, then one after each command.
@@ -31,8 +31,18 @@ PROJECT ?=
 # Where `make packages-generate` writes the packages it builds; unset, nowhere.
 OUT ?=
 
+# docker compose on this machine: the madmp image built from this checkout
+# (compose.dev.yaml). docker compose reads .env itself. With every profile, it
+# reaches every container of the stack, whatever STACK_SERVERS is now.
+COMPOSE := docker compose -f compose.yaml -f compose.dev.yaml
+COMPOSE_ALL := $(COMPOSE) --profile "*"
+
 # What `make test-coverage` adds to pytest, its options; unset, nothing.
 ARGS ?=
+
+# The address of the DMP API `make test-smoke` reads, the one of docker-up by
+# default.
+DMP_API ?= http://localhost:8081
 
 # The image `make image-build` builds, its name and tag.
 IMAGE ?= madmp:local
@@ -42,6 +52,12 @@ IMAGE ?= madmp:local
 # its own. ENV_FILE= reads the environment alone.
 ENV_FILE = $(wildcard .env)
 RUN_ENV = $(RUN) $(if $(ENV_FILE),--env-file $(ENV_FILE))
+
+# The command that follows WITH_VALUES finds the values in its environment:
+# uv adds those of the file, and is not needed without one. $(call setting,NAME)
+# is one of them, an error when it is unset or empty.
+WITH_VALUES = $(if $(ENV_FILE),$(RUN_ENV))
+setting = $(or $($(1)),$(shell $(WITH_VALUES) printenv $(1)),$(error $(1) is not set))
 
 help: ## Show this help
 	awk 'BEGIN {FS = ":.*##"; printf "Usage: make \033[36m<target>\033[0m\n\n"} \
@@ -132,6 +148,25 @@ dsw-sync: dsw-admin dsw-publish dsw-submission ## Run dsw-admin, dsw-publish, th
 image-build: ## Build the madmp image of this checkout (IMAGE=madmp:local)
 	$(call run,docker build -t $(IMAGE) .)
 
+##@ Docker (compose.yaml, its values from .env)
+
+# The servers of STACK_SERVERS, as the profiles of compose.
+docker-up: ## Build the madmp image, start the stack, wait until healthy
+	$(call run,COMPOSE_PROFILES=$(call setting,STACK_SERVERS) $(COMPOSE) up -d --wait --build)
+
+docker-down: ## Stop the stack, keep its volumes
+	$(call run,$(COMPOSE_ALL) down)
+
+docker-ps: ## Show the containers and their health
+	$(call run,$(COMPOSE_ALL) ps -a)
+
+docker-logs: ## Follow the logs (s=<name>), or print the last n=<lines>
+	$(COMPOSE_ALL) logs $(if $(n),--no-color --tail $(n),-f) $(s)
+
+docker-reset: ## Stop the stack and delete its volumes (its data)
+	printf 'Delete the volumes of the stack, its databases and its bucket? [y/N] ' && read ans && [ "$$ans" = y ]
+	$(call run,$(COMPOSE_ALL) down -v)
+
 ##@ Tests
 
 test-unit: ## Run the tests that need only the repository
@@ -142,6 +177,10 @@ test-integration: ## Run the tests that need a PostgreSQL (docker)
 
 test-coverage: ## Run both, list the lines left uncovered, fail under 95%
 	$(call run,$(RUN) pytest tests/unit tests/integration -q --cov $(ARGS))
+
+# On a test stack: the DMP versions it stores are kept.
+test-smoke: ## Follow a researcher on a running stack (DMP_API=<address>)
+	$(call run,DMP_API=$(DMP_API) $(RUN_ENV) pytest tests/smoke -q)
 
 ##@ CI
 

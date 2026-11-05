@@ -75,11 +75,12 @@ def prepared(image, db):
     }
 
 
-def test_the_image_carries_its_licence(image):
-    command = ["cat", "/app/LICENSE"]
+def test_the_image_carries_its_licence_and_notice(image):
+    command = ["cat", "/app/LICENSE", "/app/NOTICE"]
     code, out, err = _run(DockerContainer(image).with_command(command))
     assert code == 0, err
     assert "Apache License" in out
+    assert "dsw-deployment-example" in out
 
 
 def test_the_image_migrates_an_empty_database(prepared):

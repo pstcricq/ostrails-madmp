@@ -1,11 +1,13 @@
-# One job per make target of the same name, in parallel. Every job installs
-# with `uv sync --locked`, which fails when uv.lock no longer matches
-# pyproject.toml, and UV_LOCKED keeps every `uv run` on uv.lock.
+# One job per make target of the same name, in parallel, and docker, the stack
+# under Docker Compose. A job that needs the environment installs it with `uv
+# sync --locked`, which fails when uv.lock no longer matches pyproject.toml,
+# and UV_LOCKED keeps every `uv run` on uv.lock.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -126,3 +128,62 @@ jobs:
       - *install-api
       - name: The tests and their coverage
         run: make test-coverage ARGS="--cov-report=term --cov-report=markdown-append:$GITHUB_STEP_SUMMARY"
+
+  # The test stack on the runner, started twice: the second time,
+  # dsw-server-prepare downloads what is published, by links into MinIO, and
+  # changes nothing. Then a researcher followed on it, make test-smoke.
+  #
+  # The values of a test stack: the addresses in the env of the job, the
+  # other variables, then the secrets, generated with openssl at each run and
+  # masked in the logs.
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      DSW_CLIENT_URL: http://localhost:8080/wizard
+      DSW_API_URL: http://localhost:3000/wizard-api
+      S3_URL: http://dsw-minio.localhost:9000
+    steps:
+      - uses: actions/checkout@v5
+      - name: The test values
+        run: |
+          variable() { printf '%s=%s\n' "$1" "$2" >> "$GITHUB_ENV"; }
+          secret() {
+            printf '%s\n' "$2" | while IFS= read -r line; do echo "::add-mask::$line"; done
+            printf '%s<<END_OF_VALUE\n%s\nEND_OF_VALUE\n' "$1" "$2" >> "$GITHUB_ENV"
+          }
+          variable DMP_DB_HOST dmp-postgres
+          variable DMP_DB_PORT 5432
+          variable DMP_DB_NAME dmp
+          variable STACK_NAME madmp
+          variable STACK_SERVERS dmp-database,dsw-database,storage
+          variable MADMP_IMAGE madmp
+          variable MADMP_TAG local
+          variable DSW_DB_HOST dsw-postgres
+          variable DSW_DB_PORT 5432
+          variable DSW_DB_NAME dsw
+          variable S3_BUCKET dsw
+          secret DSW_ADMIN_USER madmp-admin@example.com
+          secret DSW_ADMIN_PASSWORD "$(openssl rand -hex 24)"
+          for key in DMP_DB_USER DSW_DB_USER S3_USER; do
+            secret "$key" "user_$(openssl rand -hex 4)"
+          done
+          for key in DMP_DB_PASSWORD DMP_API_TEMPLATE_TOKEN DMP_API_READ_TOKEN \
+                     DMP_API_WRITE_TOKEN DSW_DB_PASSWORD S3_PASSWORD; do
+            secret "$key" "$(openssl rand -hex 24)"
+          done
+          secret DSW_SECRET "$(openssl rand -hex 16)"
+          secret DSW_RSA_PRIVATE_KEY "$(openssl genrsa -traditional 4096 2>/dev/null)"
+      - name: Start the stack
+        run: make docker-up
+      - name: Again, every package already published, the service unchanged
+        run: make docker-up
+      - name: What dsw-server-prepare did, both times
+        run: make docker-logs s=dsw-server-prepare n=50
+      - *setup-uv
+      - *install
+      - name: A researcher's DMP, refused, then stored version by version
+        run: make test-smoke
+      # What every service did, the last lines of each.
+      - name: What every service did
+        if: failure()
+        run: make docker-ps docker-logs n=50

@@ -1,0 +1,10 @@
+# The madmp image built from this checkout, for this machine only: make reads
+# this file along with compose.yaml. dmp-postgres-prepare and
+# dsw-server-prepare run the image built for dmp-api, never pulled.
+services:
+  dmp-api:
+    build: .
+  dmp-postgres-prepare:
+    pull_policy: never
+  dsw-server-prepare:
+    pull_policy: never
