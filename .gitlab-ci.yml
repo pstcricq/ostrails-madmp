@@ -184,7 +184,7 @@ docker:
   script:
     - make docker-up
     - make docker-up
-    - |
+    - &smoke |
       docker run --rm --network host --add-host dsw-minio.localhost:127.0.0.1 \
         -v "$CI_PROJECT_DIR:/repo" -w /repo -e UV_PROJECT_ENVIRONMENT=/venv \
         -e UV_LOCKED -e DMP_API -e DMP_API_READ_TOKEN -e DSW_CLIENT_URL \
@@ -200,9 +200,9 @@ docker:
     - make docker-ps docker-logs n=50
 
 # The charts checked with the test values. Then, on a dind daemon on the
-# runner tagged `docker`, the cluster of kubernetes/k3d.yaml created
-# and the test stack deployed on it twice. kubectl and envsubst from Alpine,
-# kubeconform and k3d from their releases.
+# runner tagged `docker`, the cluster of kubernetes/k3d.yaml created, the test
+# stack deployed on it twice, and a researcher followed on it as in docker.
+# kubectl and envsubst from Alpine, kubeconform and k3d from their releases.
 k8s:
   stage: report
   tags:
@@ -214,6 +214,7 @@ k8s:
     DSW_CLIENT_URL: http://localhost:8090/wizard
     DSW_API_URL: http://localhost:8090/wizard-api
     S3_URL: http://dsw-minio.localhost:8090
+    DMP_API: http://localhost:8090
     INGRESS_CLASS: traefik
     DOCKER_HOST: "tcp://docker:2375"
     # Empty: dind serves plain TCP on 2375.
@@ -234,6 +235,7 @@ k8s:
     - make k3d-up K3D_ARGS="--api-port docker:6550"
     - make k8s-up
     - make k8s-up
+    - *smoke
   # A shell of its own: the values again, for STACK_NAME.
   after_script:
     - *test-values

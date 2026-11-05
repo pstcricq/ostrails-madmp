@@ -173,7 +173,7 @@ make k3d-up
 make k8s-up
 ```
 
-The cluster's ingress listens on 127.0.0.1:8090: DS Wizard opens at http://localhost:8090/wizard. The DMP API has no ingress: `kubectl --context k3d-madmp-cluster -n madmp port-forward svc/dmp-api 8081`, then http://localhost:8081/dmp-api.
+The cluster's ingress listens on 127.0.0.1:8090: DS Wizard opens at http://localhost:8090/wizard, the DMP API at http://localhost:8090/dmp-api, its documentation at http://localhost:8090/dmp-api/docs.
 
 Each deployment ends with `dsw-server-prepare`. On a first one, DS Wizard opens once it has succeeded.
 
@@ -206,7 +206,7 @@ The same pipeline runs on GitHub and on GitLab, one job per make target of the s
 | | GitHub Actions | GitLab CI |
 |---|---|---|
 | Checks | lint, hooks, validation, packages, unit tests, unit and integration tests with their coverage | the same |
-| Stacks | the jobs `docker` and `k8s`, each stack started twice on the runner, then `make test-smoke` on `docker` | the same jobs on a dind daemon |
+| Stacks | the jobs `docker` and `k8s`, each stack started twice on the runner, then `make test-smoke` | the same jobs on a dind daemon |
 | Image | `ghcr.io/pstcricq/madmp:sha-<commit>`, amd64 and arm64 | the project's registry, same tags |
 
 `make ci` runs every check of the CI but the stacks on this machine.
@@ -218,7 +218,7 @@ make test-coverage
 make lint
 ```
 
-`make test-coverage` runs the unit and integration tests, lists the lines they leave uncovered, and fails under 95%; `ARGS=--cov-report=html` also writes the report into `.venv/htmlcov`. `make test-unit` needs nothing but the repository. `make test-integration` starts a PostgreSQL with docker, and checks the DMP database, the API, the image, and the document each project version's template renders. `make test-smoke` follows a researcher on the stack running on this machine: an empty document refused, a filled one stored, then its next version. These versions are kept: run it on a test stack. `make lint` checks the Python and the shell scripts, `make format` fixes what it can, `make pre-commit` runs every hook on every file.
+`make test-coverage` runs the unit and integration tests, lists the lines they leave uncovered, and fails under 95%; `ARGS=--cov-report=html` also writes the report into `.venv/htmlcov`. `make test-unit` needs nothing but the repository. `make test-integration` starts a PostgreSQL with docker, and checks the DMP database, the API, the image, and the document each project version's template renders. `make test-smoke` follows a researcher on the stack running on this machine: an empty document refused, a filled one stored, then its next version. These versions are kept: run it on a test stack, `make docker-up` by default, or `make k8s-up` with `ENV_FILE=kubernetes/.env DMP_API=http://localhost:8090`. `make lint` checks the Python and the shell scripts, `make format` fixes what it can, `make pre-commit` runs every hook on every file.
 
 ## Licence
 

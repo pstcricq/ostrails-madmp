@@ -71,7 +71,7 @@ host_of() {
   rest="${rest%%/*}"
   printf '%s' "${rest%%:*}"
 }
-# Each ingress on the host of its URL.
+# Each ingress on the host of its URL, the DMP API's on the one of DSW's API.
 INGRESS_CLIENT_HOST="$(host_of "$DSW_CLIENT_URL")"
 INGRESS_API_HOST="$(host_of "$DSW_API_URL")"
 INGRESS_S3_HOST="$(host_of "$S3_URL")"

@@ -48,13 +48,15 @@ def test_a_document_goes_to_the_api_of_either_stack():
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]
     assert compose[url.hostname]["ports"] == [f"127.0.0.1:{url.port}:{url.port}"]
     chart = (ROOT / "kubernetes/charts/base/dmp-api.yaml").read_text()
-    service = re.search(r"kind: Service\n.*", chart, re.DOTALL)[0]
+    service = re.search(r"kind: Service\n.*?\n---", chart, re.DOTALL)[0]
     assert f"\n  name: {url.hostname}\n" in service
     assert f"\n      port: {url.port}\n" in service
     assert "post" in app.openapi()["paths"][url.path]
 
 
-def test_every_path_but_health_starts_with_the_prefix():
+def test_the_ingress_sends_the_api_every_path_but_health():
+    chart = (ROOT / "kubernetes/charts/base/dmp-api.yaml").read_text()
+    assert re.findall(r"- path: (.+)", chart) == [PREFIX]
     paths = {*app.openapi()["paths"], app.docs_url, app.redoc_url, app.openapi_url}
     assert {p for p in paths if not p.startswith(f"{PREFIX}/")} == {"/health"}
 

@@ -53,6 +53,13 @@ patches:
       - op: replace
         path: /spec/rules/0/host
         value: ${INGRESS_S3_HOST}
+  - target:
+      kind: Ingress
+      name: dmp-api
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: ${INGRESS_API_HOST}
   # Each PostgreSQL server of the stack, its container and its Service on its
   # port.
   - target:

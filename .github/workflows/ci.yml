@@ -192,7 +192,7 @@ jobs:
 
   # The same test values, the addresses through the cluster's ingress, and
   # Kubernetes' own key: the charts checked with them, then the stack deployed
-  # twice on the k3d cluster on the runner, for the same check as docker.
+  # twice on the k3d cluster on the runner, for the same checks as docker.
   # kubectl, envsubst and curl come with the runner, kubeconform and k3d from
   # their releases.
   k8s:
@@ -201,6 +201,7 @@ jobs:
       DSW_CLIENT_URL: http://localhost:8090/wizard
       DSW_API_URL: http://localhost:8090/wizard-api
       S3_URL: http://dsw-minio.localhost:8090
+      DMP_API: http://localhost:8090
       INGRESS_CLASS: traefik
     steps:
       - uses: actions/checkout@v5
@@ -226,6 +227,10 @@ jobs:
         run: make k8s-up
       - name: What dsw-server-prepare did, the second time
         run: make k8s-logs s=dsw-server-prepare n=50
+      - *setup-uv
+      - *install
+      - name: A researcher's DMP, refused, then stored version by version
+        run: make test-smoke
       # What the stack did, its pods, its events and the last lines of each.
       - name: What the stack logged
         if: failure()

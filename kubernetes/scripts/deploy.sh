@@ -243,10 +243,10 @@ echo "Opening DSW:"
 k -n "$NS" apply -f "$STACK" -l deploy-step=open | sed 's/^/  /'
 
 # --- 8. Summary -------------------------------------------------------------
+rest="${DSW_API_URL#*://}"
 echo ""
 echo "The stack is up on $CONTEXT, namespace $NS."
 echo "  Client   $DSW_CLIENT_URL"
 echo "  API      $DSW_API_URL"
-echo "  DMP API  kubectl --context $CONTEXT -n $NS port-forward svc/dmp-api 8081"
-echo "           then http://localhost:8081/dmp-api"
+echo "  DMP API  ${DSW_API_URL%%://*}://${rest%%/*}/dmp-api"
 echo ""

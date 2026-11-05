@@ -59,7 +59,7 @@ K3D_ARGS ?=
 ARGS ?=
 
 # The address of the DMP API `make test-smoke` reads, the one of docker-up by
-# default.
+# default, http://localhost:8090 for k8s-up.
 DMP_API ?= http://localhost:8081
 
 # The image `make image-build` builds, its name and tag.

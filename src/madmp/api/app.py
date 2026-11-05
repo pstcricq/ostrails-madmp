@@ -45,7 +45,7 @@ from madmp.store.database import ENVIRONMENT as DATABASE
 TOKENS = ("DMP_API_TEMPLATE_TOKEN", "DMP_API_READ_TOKEN", "DMP_API_WRITE_TOKEN")
 
 # What every path of the API starts with, its documentation included, but
-# /health.
+# /health: the ingress on Kubernetes sends it what starts with it.
 PREFIX = "/dmp-api"
 
 # A DMP key, in the pattern the database writes it: anything else is unknown.
