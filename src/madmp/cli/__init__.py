@@ -8,17 +8,17 @@ from __future__ import annotations
 import argparse
 import sys
 
-from madmp.cli import assess, config, packages, store, validate
+from madmp.cli import api, assess, config, packages, store, validate
 from madmp.errors import SettingsError
 
-GROUPS = (config, validate, assess, packages, store)
+GROUPS = (config, validate, assess, packages, store, api)
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="madmp",
         description="The settings, the maDMP definitions, the assessment of "
-        "DMPs, the DS Wizard packages and the DMP database.",
+        "DMPs, the DS Wizard packages, the DMP database and its API.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for group in GROUPS:

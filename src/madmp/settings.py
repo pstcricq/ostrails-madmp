@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     dmp_db_user: SecretStr | None = None
     dmp_db_password: SecretStr | None = None
 
+    # The tokens of the DMP API: DMP_API_TEMPLATE_TOKEN writes a template DMP,
+    # DMP_API_READ_TOKEN reads, DMP_API_WRITE_TOKEN writes the production DMPs
+    # and reads.
+    dmp_api_template_token: SecretStr | None = None
+    dmp_api_read_token: SecretStr | None = None
+    dmp_api_write_token: SecretStr | None = None
+
 
 def read() -> Settings:
     """The settings, or one error naming every variable whose value does not
