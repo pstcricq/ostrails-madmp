@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     dmp_api_read_token: SecretStr | None = None
     dmp_api_write_token: SecretStr | None = None
 
+    # The DSW API and the administrator madmp logs in as.
+    dsw_api_url: str | None = None
+    dsw_admin_user: SecretStr | None = None
+    dsw_admin_password: SecretStr | None = None
+
 
 def read() -> Settings:
     """The settings, or one error naming every variable whose value does not
