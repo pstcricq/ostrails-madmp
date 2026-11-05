@@ -1,11 +1,15 @@
 # Creates DSW's administrator, DSW_ADMIN_USER, on a new instance, or logs in as
 # it, and deletes the demo accounts. Then publishes the KMs and the document
 # templates of the image DSW lacks, sets its submission service, and stops.
+#   deploy-step: prepare      deploy.sh applies it at each deployment, once
+#                             every pod is ready, on the new dsw-server
 #   restartPolicy Never       up to 2 retries on an error, each in a new pod
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: dsw-server-prepare
+  labels:
+    deploy-step: prepare
 spec:
   backoffLimit: 2
   template:

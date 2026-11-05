@@ -1,5 +1,6 @@
 """The charts of the stack on Kubernetes against compose.yaml, for its images
-and the commands of its tasks, and the values render.sh refuses."""
+and the commands of its tasks, the objects deploy.sh applies last, and the
+values render.sh refuses."""
 
 import re
 import subprocess
@@ -63,6 +64,20 @@ def test_a_task_runs_the_commands_it_runs_under_compose(task, chart):
     container = (BASE / chart).read_text().split(f"- name: {task}\n")
     assert len(container) == 2
     assert f"- {SERVICES[task]['command'][-1]}\n" in container[1]
+
+
+def test_dsw_is_prepared_then_opened():
+    steps = {
+        (doc["kind"], doc["metadata"]["name"]): doc["metadata"]["labels"]["deploy-step"]
+        for path in CHARTS.rglob("*.yaml")
+        for doc in yaml.safe_load_all(path.read_text())
+        if "deploy-step" in doc.get("metadata", {}).get("labels", {})
+    }
+    assert steps == {
+        ("Job", "dsw-server-prepare"): "prepare",
+        ("Ingress", "dsw-server"): "open",
+        ("Ingress", "dsw-client"): "open",
+    }
 
 
 # The values render.sh refuses

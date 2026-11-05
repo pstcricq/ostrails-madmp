@@ -114,7 +114,7 @@ Every request sends its token as `Authorization: Bearer <token>`:
 | `make dsw-submission` | the submission service `madmp`, which sends a submitted document to the DMP API of the stack |
 | `make dsw-sync` | the three above, in this order |
 
-Under Docker Compose, `dsw-server-prepare` runs these three at every start.
+On both stacks, `dsw-server-prepare` runs these three at every start or deployment.
 
 ## Deploy
 
@@ -166,9 +166,25 @@ cp .env.example kubernetes/.env
 
 Fill in every key the same way, `(k3d)` for the local cluster. Without this file, the values come from the environment.
 
+On a local [k3d](https://k3d.io) cluster:
+
+```bash
+make k3d-up
+make k8s-up
+```
+
+The cluster's ingress listens on 127.0.0.1:8090: DS Wizard opens at http://localhost:8090/wizard. The DMP API has no ingress: `kubectl --context k3d-madmp-cluster -n madmp port-forward svc/dmp-api 8081`, then http://localhost:8081/dmp-api.
+
+Each deployment ends with `dsw-server-prepare`. On a first one, DS Wizard opens once it has succeeded.
+
 | | |
 |---|---|
 | `make k8s-check` | the objects of the stack, built from the values and checked against the Kubernetes schemas |
+| `make k8s-up` | the madmp image built and imported into k3d, the stack deployed, DS Wizard prepared then opened |
+| `make k8s-ps` | the pods, their state and the last events |
+| `make k8s-logs` | the logs, `s=<service>` for one, a task such as `dsw-server-prepare` included, `n=<lines>` for the last ones |
+| `make k8s-down` | the stack stopped, its disks kept |
+| `make k8s-reset` | the stack and its disks deleted |
 | `make k3d-up`, `make k3d-down` | the local cluster created, deleted |
 
 ## Image
@@ -190,7 +206,7 @@ The same pipeline runs on GitHub and on GitLab, one job per make target of the s
 | | GitHub Actions | GitLab CI |
 |---|---|---|
 | Checks | lint, hooks, validation, packages, unit tests, unit and integration tests with their coverage | the same |
-| Stacks | `docker`, the stack started twice on the runner, then `make test-smoke`, and `k8s`, its check | the same jobs, `docker` on a dind daemon |
+| Stacks | the jobs `docker` and `k8s`, each stack started twice on the runner, then `make test-smoke` on `docker` | the same jobs on a dind daemon |
 
 `make ci` runs every check of the CI but the stacks on this machine.
 

@@ -69,6 +69,8 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: dsw-client
+  labels:
+    deploy-step: open
 spec:
   rules:
     - host: placeholder

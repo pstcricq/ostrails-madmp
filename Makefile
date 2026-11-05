@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset k8s-check k3d-up k3d-down ci clean
+.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset k8s-check k3d-up k3d-down k8s-up k8s-down k8s-ps k8s-logs k8s-reset ci clean
 .SILENT:
 
 # Blank line once at the top of the output, then one after each command.
@@ -47,6 +47,13 @@ CONTEXT := k3d-$(CLUSTER)
 # The Kubernetes version of its k3s image (rancher/k3s:v1.30.10-k3s1 ->
 # 1.30.10).
 KUBERNETES_VERSION := $(shell sed -n 's|^image: rancher/k3s:v\([0-9.]*\)-k3s.*|\1|p' kubernetes/k3d.yaml)
+# The stack's namespace.
+NAMESPACE = $(call setting,STACK_NAME)
+KUBECTL = kubectl --context $(CONTEXT) -n $(NAMESPACE)
+
+# What `make k3d-up` adds to `k3d cluster create`, its flags over k3d.yaml;
+# unset, nothing.
+K3D_ARGS ?=
 
 # What `make test-coverage` adds to pytest, its options; unset, nothing.
 ARGS ?=
@@ -184,7 +191,7 @@ docker-reset: ## Stop the stack and delete its volumes (its data)
 ##@ k3d (the local Kubernetes cluster, kubernetes/k3d.yaml)
 
 k3d-up: ## Create the local Kubernetes cluster
-	$(call run,k3d cluster create --config kubernetes/k3d.yaml --wait)
+	$(call run,k3d cluster create --config kubernetes/k3d.yaml $(K3D_ARGS) --wait)
 
 # The current context unset when it was the cluster's, any other left as is.
 k3d-down: ## Delete the cluster and everything on it
@@ -193,13 +200,34 @@ k3d-down: ## Delete the cluster and everything on it
 	if [ "$$current" = $(CONTEXT) ]; then kubectl config unset current-context; fi; \
 	echo
 
-##@ Kubernetes (ENV_FILE=kubernetes/.env)
+##@ Kubernetes (the k3d cluster, ENV_FILE=kubernetes/.env)
 
 # The objects built from the values, then each against the schema of its kind,
 # which kubeconform downloads.
 k8s-check: ## Build the objects and check them, no cluster
 	$(call run,objects="$$($(WITH_VALUES) bash kubernetes/scripts/render.sh)" && \
 		printf '%s\n' "$$objects" | kubeconform -strict -summary -kubernetes-version $(KUBERNETES_VERSION))
+
+k8s-up: ## Build the madmp image, import it into k3d, deploy, wait
+	$(call run,$(WITH_VALUES) bash kubernetes/scripts/prepare.sh)
+
+k8s-down: ## Stop the stack, keep its disks, Secret and ConfigMap
+	$(call run,$(KUBECTL) scale deployment --all --replicas=0)
+
+k8s-ps: ## Show the pods, their state and the last events
+	$(call run,$(KUBECTL) get pods)
+	$(call run,$(KUBECTL) get events --sort-by=.lastTimestamp | tail -20)
+
+# By label: the pods of s, a service or a task run as a Job
+# (dsw-server-prepare), or without s every pod of the stack.
+k8s-logs: ## Follow the logs (s=<name>), or print the last n=<lines>
+	$(KUBECTL) logs $(if $(n),--tail $(n),-f) --all-containers --prefix --max-log-requests 20 \
+		-l $(if $(s),app=$(s),app.kubernetes.io/part-of=madmp)
+
+k8s-reset: ## Delete the stack and its disks (its data)
+	printf 'Delete the namespace $(NAMESPACE) and its disks? [y/N] ' && read ans && [ "$$ans" = y ]
+	echo "Deleting, returns once everything is gone..."
+	$(call run,kubectl --context $(CONTEXT) delete namespace $(NAMESPACE) --ignore-not-found --timeout=5m)
 
 ##@ Tests
 
