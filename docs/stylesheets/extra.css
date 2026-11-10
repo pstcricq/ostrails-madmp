@@ -1,0 +1,486 @@
+/* The site of madmp, after the gliders of SOCIB: the blues of the ocean, from
+   the surface to the deep, for the structure, the orange of a glider for what
+   acts, a light mist for the background. */
+
+:root > * {
+  --deep: #062a45;
+  --ocean: #0b3d62;
+  --ocean-mid: #125a8c;
+  --sea: #2a78d6;
+  --lagoon: #17958f;
+  --act: #eb6834;
+  --act-text: #c2481a;
+  --act-wash: rgba(235, 104, 52, 0.1);
+  --ok: #2e8b57;
+
+  --md-primary-fg-color: var(--ocean);
+  --md-primary-fg-color--light: var(--sea);
+  --md-primary-fg-color--dark: var(--deep);
+  --md-accent-fg-color: var(--act-text);
+  --md-accent-fg-color--transparent: var(--act-wash);
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #fbfdfe;
+  --md-typeset-a-color: #1c5cab;
+  --md-code-bg-color: #eef4f8;
+  --heading: var(--ocean);
+  --line: #d9e4ec;
+  --card: #fff;
+  --wash: rgba(18, 90, 140, 0.06);
+  --shadow: 0 10px 28px -16px rgba(6, 42, 69, 0.4);
+
+  --md-mermaid-node-bg-color: #e9f2fa;
+  --md-mermaid-node-fg-color: var(--ocean-mid);
+  --md-mermaid-label-bg-color: var(--card);
+  --md-mermaid-edge-color: var(--act-text);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #0a1a27;
+  --md-default-bg-color--light: #102636;
+  --md-typeset-a-color: #8cc0f4;
+  --md-code-bg-color: #112a3b;
+  --md-footer-bg-color: var(--deep);
+  --act-text: #ff9a6c;
+  --ok: #6cc795;
+  --lagoon: #52c7c0;
+  --heading: #dcecf8;
+  --line: #1f3d52;
+  --card: #102636;
+  --wash: rgba(140, 192, 244, 0.08);
+  --shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+
+  --md-mermaid-node-bg-color: #16364c;
+  --md-mermaid-node-fg-color: #8cc0f4;
+  --md-mermaid-label-bg-color: var(--card);
+  --md-mermaid-edge-color: #ff9a6c;
+}
+
+/* Frame: the surface across the top, the deep at the bottom */
+.md-header {
+  background: linear-gradient(100deg, var(--deep) 0%, var(--ocean) 45%, var(--ocean-mid) 100%);
+}
+.md-header--shadow {
+  box-shadow: none;
+}
+.md-tabs {
+  background: linear-gradient(100deg, var(--deep) 0%, var(--ocean) 60%, var(--ocean) 100%);
+}
+.md-tabs__item--active .md-tabs__link {
+  color: #ffb38f;
+  opacity: 1;
+}
+.md-footer {
+  background: var(--ocean);
+}
+.md-footer-meta {
+  background: var(--deep);
+}
+.md-progress {
+  background: var(--act);
+}
+.md-nav__link--active {
+  font-weight: 600;
+}
+.md-path {
+  margin-bottom: -0.4rem;
+}
+
+/* Headings, a short orange mark under each section */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  color: var(--heading);
+  letter-spacing: -0.015em;
+}
+.md-typeset h1 {
+  font-weight: 700;
+}
+.md-typeset h2 {
+  position: relative;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.md-typeset h2::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 2.4rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--act);
+}
+.md-typeset h3 {
+  font-weight: 600;
+}
+
+/* Tables */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.72rem;
+}
+.md-typeset table:not([class]) th {
+  background: var(--wash);
+  color: var(--heading);
+  font-weight: 600;
+}
+.md-typeset table:not([class]) tbody tr:hover {
+  background: var(--wash);
+}
+
+/* Code and diagrams, on cards */
+.md-typeset .highlight pre > code {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.md-typeset .mermaid {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+/* Notes and warnings */
+.md-typeset .admonition,
+.md-typeset details {
+  border-width: 0 0 0 4px;
+  border-radius: 8px;
+  box-shadow: none;
+  background: var(--wash);
+}
+
+/* Screenshots: framed, dimmed in the dark theme until hovered */
+.md-typeset img[src*="screenshots"] {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+[data-md-color-scheme="slate"] .md-typeset img[src*="screenshots"] {
+  filter: brightness(0.82) contrast(1.04);
+  transition: filter 150ms;
+}
+[data-md-color-scheme="slate"] .md-typeset img[src*="screenshots"]:hover {
+  filter: none;
+}
+.glightbox-clean .gslide-media img {
+  border: none;
+  box-shadow: none;
+}
+
+/* Caption: a paragraph that is one italic span, right under a screenshot */
+.md-typeset p:has(> em:only-child) {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--md-default-fg-color--light);
+  text-align: center;
+}
+
+/* Home: a glider dives and climbs, each surfacing a stage of the data. */
+.md-typeset .hero {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 1.8rem;
+  padding: 2.2rem 2.4rem 11.5rem;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(180deg, #1a6ea8 0%, var(--ocean-mid) 28%, var(--ocean) 62%, var(--deep) 100%);
+}
+.md-typeset .hero > :not(.dive) {
+  position: relative;
+  z-index: 1;
+}
+.md-typeset .hero .kicker {
+  display: inline-block;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+.md-typeset .hero h1 {
+  margin: 0.5rem 0 0.6rem;
+  color: #fff;
+  font-size: 2.3rem;
+  line-height: 1.15;
+}
+.md-typeset .hero p {
+  max-width: 42rem;
+  margin: 0 0 1rem;
+  font-size: 0.86rem;
+}
+.md-typeset .hero blockquote {
+  max-width: 42rem;
+  margin: 0 0 1rem;
+  border-left: 3px solid #ffb38f;
+  color: #fff;
+}
+.md-typeset .hero .md-button {
+  margin: 0.2rem 0.4rem 0.2rem 0;
+  border-color: rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  color: #fff;
+}
+.md-typeset .hero .md-button--primary {
+  border-color: #ffb38f;
+  background: #ffb38f;
+  color: var(--deep);
+}
+.md-typeset .hero .md-button:hover,
+.md-typeset .hero .md-button:focus {
+  border-color: #fff;
+  background: #fff;
+  color: var(--ocean);
+}
+.md-typeset .hero .dive {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 11rem;
+}
+.md-typeset .dive svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.md-typeset .dive .surface {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.5;
+}
+.md-typeset .dive .depth {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-dasharray: 2 8;
+}
+.md-typeset .dive .track {
+  fill: none;
+  stroke: #ff9a6c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.md-typeset .dive .stage circle {
+  fill: var(--deep);
+  stroke: #ffb38f;
+  stroke-width: 2.5;
+}
+.md-typeset .dive text {
+  fill: #fff;
+  font-family: var(--md-code-font-family);
+  font-size: 13px;
+  text-anchor: middle;
+}
+.md-typeset .dive .glider {
+  fill: #ffb38f;
+}
+.md-typeset .dive .antenna {
+  stroke: #ffb38f;
+  stroke-width: 2;
+}
+
+/* Home: the figures, as the readings of an instrument, each a link */
+.md-typeset .readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 1rem 0 1.8rem;
+}
+.md-typeset .reading {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--md-default-fg-color);
+  background: var(--card);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.md-typeset .reading:hover,
+.md-typeset .reading:focus {
+  border-color: var(--act);
+  box-shadow: var(--shadow);
+}
+.md-typeset .reading .label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lagoon);
+}
+.md-typeset .reading .figure {
+  display: block;
+  margin: 0.15rem 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+.md-typeset .reading .note {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Home: the steps from a rule to a stored version, as the waypoints of a
+   mission */
+.md-typeset .waypoints {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 1.2rem 0 1.8rem;
+}
+.md-typeset .waypoints a {
+  position: relative;
+  padding: 1.7rem 0.9rem 0.4rem 0;
+  color: var(--md-default-fg-color);
+}
+.md-typeset .waypoints a::before {
+  /* the route */
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed var(--lagoon);
+}
+.md-typeset .waypoints a:last-child::before {
+  display: none;
+}
+.md-typeset .waypoints a::after {
+  /* the waypoint */
+  content: "";
+  position: absolute;
+  top: 0.1rem;
+  left: 0;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 3px solid var(--act);
+  border-radius: 50%;
+  background: var(--md-default-bg-color);
+  transition: background 0.15s;
+}
+.md-typeset .waypoints a:hover::after,
+.md-typeset .waypoints a:focus::after {
+  background: var(--act);
+}
+.md-typeset .waypoints strong {
+  display: block;
+  color: var(--heading);
+}
+.md-typeset .waypoints a:hover strong {
+  color: var(--act-text);
+}
+.md-typeset .waypoints span {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Narrow screens: fewer columns, the route down the side on a phone */
+@media screen and (max-width: 60em) {
+  .md-typeset .readings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 45em) {
+  .md-typeset .hero {
+    padding: 1.6rem 1.3rem 6rem;
+    border-radius: 14px;
+  }
+  .md-typeset .hero h1 {
+    font-size: 1.8rem;
+  }
+  /* the whole dive, at the width of the screen, its labels larger */
+  .md-typeset .hero .dive {
+    height: auto;
+  }
+  .md-typeset .dive svg {
+    height: auto;
+    overflow: visible;
+  }
+  .md-typeset .dive .track {
+    stroke-width: 6;
+  }
+  .md-typeset .dive .stage circle {
+    r: 12px;
+    stroke-width: 5;
+  }
+  .md-typeset .dive text {
+    font-size: 36px;
+  }
+  .md-typeset .readings,
+  .md-typeset .waypoints {
+    grid-template-columns: 1fr;
+  }
+  .md-typeset .waypoints a {
+    padding: 0 0 1rem 1.7rem;
+  }
+  .md-typeset .waypoints a::before {
+    top: 0.5rem;
+    right: auto;
+    bottom: -0.5rem;
+    left: 0.42rem;
+    border-top: none;
+    border-left: 2px dashed var(--lagoon);
+  }
+}
+
+/* Cards */
+.md-typeset .grid.cards > ul > li {
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--act);
+  box-shadow: var(--shadow);
+}
+
+/* Icon colours */
+.md-typeset .act {
+  color: var(--act);
+}
+.md-typeset .sea {
+  color: var(--lagoon);
+}
+.md-typeset .lg {
+  font-size: 1.6em;
+  vertical-align: middle;
+}
+
+/* Status pills: <span class="pill done">done</span> */
+.md-typeset .pill {
+  display: inline-block;
+  padding: 0 0.6em;
+  border-radius: 1em;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.md-typeset .pill.done {
+  background: rgba(46, 139, 87, 0.14);
+  color: var(--ok);
+}
+.md-typeset .pill.wip {
+  background: var(--act-wash);
+  color: var(--act-text);
+}
+.md-typeset .pill.open {
+  background: var(--wash);
+  color: var(--heading);
+}
+
+/* Code reference: a little air between members */
+.md-typeset .doc-object {
+  margin-bottom: 1.2rem;
+}
+.md-typeset .doc-heading code {
+  color: var(--heading);
+}

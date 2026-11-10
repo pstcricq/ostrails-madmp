@@ -45,6 +45,8 @@ dev = [
     # The containers of the integration tests, PostgreSQL and the madmp image.
     "testcontainers",
 ]
+# The documentation site and its code reference, with `uv run --group docs`.
+docs = ["mkdocs-material", "mkdocs-glightbox", "mkdocstrings[python]"]
 
 # Any other uv refuses to run on this project.
 [tool.uv]

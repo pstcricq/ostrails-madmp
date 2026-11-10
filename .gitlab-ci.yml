@@ -138,6 +138,16 @@ test-coverage:
   script:
     - make test-coverage
 
+# The documentation site, every warning an error.
+docs-build:
+  extends: .python
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends make
+    - *install-uv
+    - uv sync --locked --group docs
+  script:
+    - make docs-build
+
 # The values of a test stack, under docker or on Kubernetes: what differs per
 # target in the variables of its jobs, the other variables, then the secrets,
 # generated with openssl at each run, exported in the job's shell.
@@ -253,7 +263,7 @@ image-publish:
     - if: $CI_COMMIT_TAG =~ /^v/
   needs: [lint, pre-commit, validate-rules, validate-projects, validate-models,
           validate-frozen, packages-generate, test-unit, test-coverage,
-          docker, k8s]
+          docker, k8s, docs-build]
   tags:
     - docker
   image: docker:28

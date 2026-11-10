@@ -1,9 +1,9 @@
 # One job per make target of the same name, in parallel, and one per stack,
-# docker and k8s; image-publish after every other job, on a push. By hand,
-# with deploy ticked, k8s-deploy on the environment development, skipped
-# otherwise. A job that needs the environment installs it with `uv sync
-# --locked`, which fails when uv.lock no longer matches pyproject.toml, and
-# UV_LOCKED keeps every `uv run` on uv.lock.
+# docker and k8s; image-publish and docs-publish after every other job, on a
+# push, the site from main. By hand, with deploy ticked, k8s-deploy on the
+# environment development, skipped otherwise. A job that needs the environment
+# installs it with `uv sync --locked`, which fails when uv.lock no longer
+# matches pyproject.toml, and UV_LOCKED keeps every `uv run` on uv.lock.
 name: CI
 
 on:
@@ -136,6 +136,20 @@ jobs:
       - name: The tests and their coverage
         run: make test-coverage ARGS="--cov-report=term --cov-report=markdown-append:$GITHUB_STEP_SUMMARY"
 
+  # The documentation site, every warning an error, kept for docs-publish.
+  docs-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - *setup-uv
+      - name: Install the locked environment and the docs group
+        run: uv sync --locked --group docs
+      - name: The site, strict
+        run: make docs-build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
   # The test stack on the runner, started twice: the second time,
   # dsw-server-prepare downloads what is published, by links into MinIO, and
   # changes nothing. Then a researcher followed on it, make test-smoke.
@@ -249,7 +263,7 @@ jobs:
     if: github.event_name == 'push'
     needs: [lint, pre-commit, validate-rules, validate-projects,
             validate-models, validate-frozen, packages-generate, test-unit,
-            test-coverage, docker, k8s]
+            test-coverage, docker, k8s, docs-build]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -282,6 +296,23 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
+  # The site of docs-build on GitHub Pages, from main once every check passes.
+  docs-publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, pre-commit, validate-rules, validate-projects,
+            validate-models, validate-frozen, packages-generate, test-unit,
+            test-coverage, docker, k8s, docs-build]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
   # The stack on the cluster of the environment development, from main, when
   # the workflow is run by hand with deploy ticked; skipped otherwise. Its
   # values are the variables and the secrets of the environment, the secret
@@ -293,7 +324,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy
     needs: [lint, pre-commit, validate-rules, validate-projects,
             validate-models, validate-frozen, packages-generate, test-unit,
-            test-coverage, docker, k8s]
+            test-coverage, docker, k8s, docs-build]
     runs-on: ubuntu-latest
     environment:
       name: development

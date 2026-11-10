@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset k8s-check k3d-up k3d-down k8s-up k8s-down k8s-ps k8s-logs k8s-reset ci clean
+.PHONY: help install config lint format pre-commit test-unit test-integration test-coverage test-smoke validate-all validate-rules validate-projects validate-models validate-frozen assess-conformance packages-generate store-migrate store-sync api-serve dsw-admin dsw-publish dsw-submission dsw-sync image-build docker-up docker-down docker-ps docker-logs docker-reset k8s-check k3d-up k3d-down k8s-up k8s-down k8s-ps k8s-logs k8s-reset docs-serve docs-build ci clean
 .SILENT:
 
 # Blank line once at the top of the output, then one after each command.
@@ -229,6 +229,14 @@ k8s-reset: ## Delete the stack and its disks (its data)
 	echo "Deleting, returns once everything is gone..."
 	$(call run,kubectl --context $(CONTEXT) delete namespace $(NAMESPACE) --ignore-not-found --timeout=5m)
 
+##@ Documentation (mkdocs.yml, docs/)
+
+docs-serve: ## Serve the site on 127.0.0.1:8000, reloaded on save
+	NO_MKDOCS_2_WARNING=1 $(RUN) --group docs mkdocs serve
+
+docs-build: ## Build the site into site/, every warning an error
+	$(call run,NO_MKDOCS_2_WARNING=1 $(RUN) --group docs mkdocs build --strict)
+
 ##@ Tests
 
 test-unit: ## Run the tests that need only the repository
@@ -246,11 +254,11 @@ test-smoke: ## Follow a researcher on a running stack (DMP_API=<address>)
 
 ##@ CI
 
-ci: lint pre-commit validate-all packages-generate test-coverage k8s-check ## Everything the CI checks, in this order
+ci: lint pre-commit validate-all packages-generate test-coverage k8s-check docs-build ## Everything the CI checks, in this order
 
 ##@ Cleanup
 
-clean: ## Remove the caches and the coverage data, keep .venv
+clean: ## Remove the caches, the coverage data and the site, keep .venv
 	find . -type d -name __pycache__ -not -path "./.venv/*" -exec rm -rf {} +
-	rm -rf .venv/.pytest_cache .venv/.ruff_cache .venv/.coverage .venv/htmlcov
+	rm -rf .venv/.pytest_cache .venv/.ruff_cache .venv/.coverage .venv/htmlcov site
 	$(call run,echo "Cleaning Done.")
