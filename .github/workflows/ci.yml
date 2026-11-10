@@ -1,8 +1,9 @@
 # One job per make target of the same name, in parallel, and one per stack,
-# docker and k8s; image-publish after every other job, on a push. A job that
-# needs the environment installs it with `uv sync --locked`, which fails when
-# uv.lock no longer matches pyproject.toml, and UV_LOCKED keeps every `uv run`
-# on uv.lock.
+# docker and k8s; image-publish after every other job, on a push. By hand,
+# with deploy ticked, k8s-deploy on the environment development, skipped
+# otherwise. A job that needs the environment installs it with `uv sync
+# --locked`, which fails when uv.lock no longer matches pyproject.toml, and
+# UV_LOCKED keeps every `uv run` on uv.lock.
 name: CI
 
 on:
@@ -11,6 +12,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the stack, on the environment development, from main
+        type: boolean
+        default: false
 
 # Read-only, and every job inherits it.
 permissions:
@@ -275,3 +281,58 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  # The stack on the cluster of the environment development, from main, when
+  # the workflow is run by hand with deploy ticked; skipped otherwise. Its
+  # values are the variables and the secrets of the environment, the secret
+  # KUBECONFIG the content of a kubeconfig, whose current context is used. The
+  # madmp image is the one of this commit, MADMP_IMAGE tagged sha-<commit>,
+  # which its push published: the job stops before applying anything while it
+  # is not there.
+  k8s-deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy
+    needs: [lint, pre-commit, validate-rules, validate-projects,
+            validate-models, validate-frozen, packages-generate, test-unit,
+            test-coverage, docker, k8s]
+    runs-on: ubuntu-latest
+    environment:
+      name: development
+      url: ${{ vars.DSW_CLIENT_URL }}
+    concurrency: development
+    steps:
+      - uses: actions/checkout@v5
+      - name: Deploy the stack
+        env:
+          KUBECONFIG_FILE: ${{ secrets.KUBECONFIG }}
+          STACK_NAME: ${{ vars.STACK_NAME }}
+          STACK_SERVERS: ${{ vars.STACK_SERVERS }}
+          MADMP_IMAGE: ${{ vars.MADMP_IMAGE }}
+          INGRESS_CLASS: ${{ vars.INGRESS_CLASS }}
+          DMP_DB_HOST: ${{ vars.DMP_DB_HOST }}
+          DMP_DB_PORT: ${{ vars.DMP_DB_PORT }}
+          DMP_DB_NAME: ${{ vars.DMP_DB_NAME }}
+          DSW_API_URL: ${{ vars.DSW_API_URL }}
+          DSW_CLIENT_URL: ${{ vars.DSW_CLIENT_URL }}
+          DSW_DB_HOST: ${{ vars.DSW_DB_HOST }}
+          DSW_DB_PORT: ${{ vars.DSW_DB_PORT }}
+          DSW_DB_NAME: ${{ vars.DSW_DB_NAME }}
+          S3_URL: ${{ vars.S3_URL }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          DMP_DB_USER: ${{ secrets.DMP_DB_USER }}
+          DMP_DB_PASSWORD: ${{ secrets.DMP_DB_PASSWORD }}
+          DMP_API_TEMPLATE_TOKEN: ${{ secrets.DMP_API_TEMPLATE_TOKEN }}
+          DMP_API_READ_TOKEN: ${{ secrets.DMP_API_READ_TOKEN }}
+          DMP_API_WRITE_TOKEN: ${{ secrets.DMP_API_WRITE_TOKEN }}
+          DSW_ADMIN_USER: ${{ secrets.DSW_ADMIN_USER }}
+          DSW_ADMIN_PASSWORD: ${{ secrets.DSW_ADMIN_PASSWORD }}
+          DSW_DB_USER: ${{ secrets.DSW_DB_USER }}
+          DSW_DB_PASSWORD: ${{ secrets.DSW_DB_PASSWORD }}
+          S3_USER: ${{ secrets.S3_USER }}
+          S3_PASSWORD: ${{ secrets.S3_PASSWORD }}
+          DSW_SECRET: ${{ secrets.DSW_SECRET }}
+          DSW_RSA_PRIVATE_KEY: ${{ secrets.DSW_RSA_PRIVATE_KEY }}
+        run: |
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          (umask 077 && printf '%s\n' "${KUBECONFIG_FILE:?}" > "$KUBECONFIG")
+          export MADMP_TAG="sha-$(echo "$GITHUB_SHA" | cut -c1-7)"
+          bash kubernetes/scripts/deploy.sh "$(kubectl config current-context)"

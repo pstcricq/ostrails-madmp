@@ -5,7 +5,8 @@
 #
 #   bash kubernetes/scripts/deploy.sh <context>
 #
-#   1. the objects of the stack built from its values (render.sh)
+#   1. the objects of the stack built from its values (render.sh), then the
+#      madmp image MADMP_IMAGE:MADMP_TAG found in its registry
 #   2. the context and the namespace STACK_NAME
 #   3. the Secret madmp-secrets
 #   4. apply the stack but steps 6 and 7; the Deployments that read a changed
@@ -18,7 +19,7 @@
 #   8. summary
 #
 # The values come from the environment. Sourced, it skips step 1: the objects,
-# in the file STACK, are those of the script that sources it.
+# in the file STACK, and the image are those of the script that sources it.
 
 set -euo pipefail
 
@@ -36,6 +37,21 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   STACK="$(mktemp)"
   trap 'rm -f "$STACK"' EXIT
   bash kubernetes/scripts/render.sh > "$STACK"
+
+  # The image the cluster pulls, read from its registry by docker's client,
+  # with this machine's accounts, no daemon needed.
+  if ! command -v docker > /dev/null; then
+    echo "error: docker not found, needed to find the madmp image" >&2
+    exit 1
+  fi
+  if ! problem="$(docker manifest inspect "$MADMP_IMAGE:$MADMP_TAG" 2>&1 > /dev/null)"; then
+    echo "" >&2
+    echo "error: the madmp image $MADMP_IMAGE:$MADMP_TAG is not in its registry, or not" >&2
+    echo "readable without an account; nothing was applied. The registry answered:" >&2
+    printf '%s\n' "${problem:-nothing}" | sed 's/^/  /' >&2
+    exit 1
+  fi
+  echo "The madmp image $MADMP_IMAGE:$MADMP_TAG is in its registry."
 fi
 
 # --- 2. Target --------------------------------------------------------------

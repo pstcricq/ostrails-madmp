@@ -1,6 +1,7 @@
 """The charts of the stack on Kubernetes against compose.yaml, for its images
-and the commands of its tasks, the objects deploy.sh applies last, and the
-values render.sh refuses."""
+and the commands of its tasks, the objects deploy.sh applies last, the values
+given to the deployment of the GitHub workflow, and the values render.sh
+refuses."""
 
 import re
 import subprocess
@@ -77,6 +78,22 @@ def test_dsw_is_prepared_then_opened():
         ("Job", "dsw-server-prepare"): "prepare",
         ("Ingress", "dsw-server"): "open",
         ("Ingress", "dsw-client"): "open",
+    }
+
+
+def test_the_github_deployment_is_given_every_value_read():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    steps = workflow["jobs"]["k8s-deploy"]["steps"]
+    given = next(step["env"] for step in steps if "env" in step)
+    # MADMP_TAG is the commit's.
+    example = (ROOT / ".env.example").read_text()
+    read = set(re.findall(r"^([A-Z][A-Z0-9_]*)=$", example, re.MULTILINE))
+    assert given == {
+        "KUBECONFIG_FILE": "${{ secrets.KUBECONFIG }}",
+        **{
+            key: f"${{{{ {'secrets' if SECRET.search(key) else 'vars'}.{key} }}}}"
+            for key in read - {"MADMP_TAG"}
+        },
     }
 
 

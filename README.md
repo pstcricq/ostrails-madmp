@@ -177,6 +177,12 @@ The cluster's ingress listens on 127.0.0.1:8090: DS Wizard opens at http://local
 
 Each deployment ends with `dsw-server-prepare`. On a first one, DS Wizard opens once it has succeeded.
 
+The `k8s-*` targets act on this cluster only. On any other one, `deploy.sh` deploys the values of `<file>`. The namespace `STACK_NAME` exists beforehand, and the cluster pulls the madmp image from `MADMP_IMAGE`, found in its registry before anything is applied:
+
+```bash
+uv run --env-file <file> bash kubernetes/scripts/deploy.sh <context of kubectl>
+```
+
 | | |
 |---|---|
 | `make k8s-check` | the objects of the stack, built from the values and checked against the Kubernetes schemas |
@@ -199,7 +205,7 @@ The image `madmp:local` (`IMAGE=<name>:<tag>`) serves the DMP API on port 8081 b
 docker run --rm madmp:local madmp --help
 ```
 
-## CI
+## CI and CD
 
 The same pipeline runs on GitHub and on GitLab, one job per make target of the same name, and one per stack, `docker` and `k8s`.
 
@@ -208,6 +214,9 @@ The same pipeline runs on GitHub and on GitLab, one job per make target of the s
 | Checks | lint, hooks, validation, packages, unit tests, unit and integration tests with their coverage | the same |
 | Stacks | the jobs `docker` and `k8s`, each stack started twice on the runner, then `make test-smoke` | the same jobs on a dind daemon |
 | Image | `ghcr.io/pstcricq/madmp:sha-<commit>`, amd64 and arm64 | the project's registry, same tags |
+| Deploy | `k8s-deploy`, when the workflow is run by hand on `main` with `deploy` ticked, skipped otherwise | `k8s-deploy`, by hand on the default branch |
+
+Each `k8s-deploy` reads its values in the environment `development` of its platform.
 
 `make ci` runs every check of the CI but the stacks on this machine.
 
