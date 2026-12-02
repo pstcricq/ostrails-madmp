@@ -1,5 +1,5 @@
 """The .env.example of docker and Kubernetes: every variable compose.yaml, the
-charts and the commands read, and nothing else. Every key is empty and has its
+chart and the commands read, and nothing else. Every key is empty and has its
 examples above it, one for every case or one for each. The S3_URL of this
 machine is one address, from the browser and from the containers."""
 
@@ -12,7 +12,7 @@ import yaml
 from madmp.settings import Settings
 from tests import ROOT
 from tests.unit.test_compose import read_by_compose
-from tests.unit.test_kubernetes import read_by_charts
+from tests.unit.test_kubernetes import read_by_chart
 
 TEXT = (ROOT / ".env.example").read_text()
 KEYS = dict(re.findall(r"^([A-Z][A-Z0-9_]*)=(.*)$", TEXT, re.MULTILINE))
@@ -26,7 +26,7 @@ KUBERNETES_ONLY = {"INGRESS_CLASS"}
 
 def test_the_example_holds_every_key_read_and_nothing_else():
     settings = {name.upper() for name in Settings.model_fields}
-    assert set(KEYS) == read_by_compose() | read_by_charts() | settings
+    assert set(KEYS) == read_by_compose() | read_by_chart() | settings
 
 
 def test_no_key_is_there_twice():
@@ -36,7 +36,7 @@ def test_no_key_is_there_twice():
 def test_only_kubernetes_reads_the_keys_of_the_last_section():
     last = TEXT[TEXT.index("# --- Kubernetes only ---") :]
     assert set(re.findall(r"^([A-Z_]+)=", last, re.MULTILINE)) == KUBERNETES_ONLY
-    assert read_by_charts() - read_by_compose() == KUBERNETES_ONLY
+    assert read_by_chart() - read_by_compose() == KUBERNETES_ONLY
 
 
 def test_every_key_is_empty():

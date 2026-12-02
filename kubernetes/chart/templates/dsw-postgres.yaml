@@ -1,12 +1,17 @@
+{{- if has "dsw-database" (splitList "," .Values.config.STACK_SERVERS) }}
 # The PostgreSQL server of DSW, when STACK_SERVERS names dsw-database: its
 # disk, the pod that runs it, its name on the network, on DSW_DB_PORT. Its
 # database and its account are created at its first start only.
 
-# The disk, kept when the pod is replaced.
+# The disk, kept when the pod is replaced and when Helm removes the rest.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: dsw-postgres-data
+  labels:
+    app.kubernetes.io/part-of: madmp
+  annotations:
+    helm.sh/resource-policy: keep
 spec:
   accessModes:
     - ReadWriteOnce
@@ -20,6 +25,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dsw-postgres
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   replicas: 1
   strategy:
@@ -29,8 +36,11 @@ spec:
       app: dsw-postgres
   template:
     metadata:
+      annotations:
+        checksum/values: {{ include "madmp.checksum" . }}
       labels:
         app: dsw-postgres
+        app.kubernetes.io/part-of: madmp
     spec:
       containers:
         - name: postgres
@@ -45,7 +55,7 @@ spec:
               memory: 1Gi
           ports:
             - name: postgres
-              containerPort: 5432
+              containerPort: {{ .Values.config.DSW_DB_PORT }}
           env:
             - name: PGPORT
               valueFrom:
@@ -98,10 +108,13 @@ apiVersion: v1
 kind: Service
 metadata:
   name: dsw-postgres
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   selector:
     app: dsw-postgres
   ports:
     - name: postgres
-      port: 5432
+      port: {{ .Values.config.DSW_DB_PORT }}
       targetPort: postgres
+{{- end }}

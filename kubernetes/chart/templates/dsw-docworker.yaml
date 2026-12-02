@@ -5,6 +5,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dsw-docworker
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   replicas: 1
   selector:
@@ -12,8 +14,11 @@ spec:
       app: dsw-docworker
   template:
     metadata:
+      annotations:
+        checksum/values: {{ include "madmp.checksum" . }}
       labels:
         app: dsw-docworker
+        app.kubernetes.io/part-of: madmp
     spec:
       # Waits until dsw-server answers on /wizard-api, on the worker's own
       # image, with its python.

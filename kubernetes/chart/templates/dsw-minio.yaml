@@ -1,11 +1,17 @@
-# MinIO, the S3 server of DSW's files: its disk, the pod, its name on the
-# network (dsw-minio), and its ingress for the download links.
+{{- if has "storage" (splitList "," .Values.config.STACK_SERVERS) }}
+# MinIO, the S3 server of DSW's files, when STACK_SERVERS names storage: its
+# disk, the pod, its name on the network (dsw-minio), and its ingress for the
+# download links.
 
-# The disk, kept when the pod is replaced.
+# The disk, kept when the pod is replaced and when Helm removes the rest.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: minio-data
+  labels:
+    app.kubernetes.io/part-of: madmp
+  annotations:
+    helm.sh/resource-policy: keep
 spec:
   accessModes:
     - ReadWriteOnce
@@ -18,6 +24,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dsw-minio
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   replicas: 1
   strategy:
@@ -27,8 +35,11 @@ spec:
       app: dsw-minio
   template:
     metadata:
+      annotations:
+        checksum/values: {{ include "madmp.checksum" . }}
       labels:
         app: dsw-minio
+        app.kubernetes.io/part-of: madmp
     spec:
       containers:
         - name: minio
@@ -87,6 +98,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: dsw-minio
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   selector:
     app: dsw-minio
@@ -104,11 +117,14 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: dsw-minio
+  labels:
+    app.kubernetes.io/part-of: madmp
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "0"
 spec:
+  ingressClassName: {{ .Values.INGRESS_CLASS }}
   rules:
-    - host: placeholder
+    - host: {{ (urlParse .Values.config.S3_URL).hostname }}
       http:
         paths:
           - path: /
@@ -118,3 +134,4 @@ spec:
                 name: dsw-minio
                 port:
                   name: s3
+{{- end }}

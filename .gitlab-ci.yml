@@ -211,10 +211,10 @@ docker:
     - *test-values
     - make docker-ps docker-logs n=50
 
-# The charts checked with the test values. Then, on a dind daemon on the
+# The chart checked with the test values. Then, on a dind daemon on the
 # runner tagged `docker`, the cluster of kubernetes/k3d.yaml created, the test
 # stack deployed on it twice, and a researcher followed on it as in docker.
-# kubectl and envsubst from Alpine, kubeconform and k3d from their releases.
+# kubectl and jq from Alpine, Helm, kubeconform and k3d from their releases.
 k8s:
   stage: report
   tags:
@@ -232,7 +232,10 @@ k8s:
     # Empty: dind serves plain TCP on 2375.
     DOCKER_TLS_CERTDIR: ""
   before_script:
-    - apk add --no-cache bash curl gettext kubectl make openssl
+    - apk add --no-cache bash curl jq kubectl make openssl
+    - &install-helm |
+      curl -fsSL https://get.helm.sh/helm-v4.3.0-linux-amd64.tar.gz \
+        | tar -xz -C /usr/local/bin --strip-components=1 linux-amd64/helm
     - |
       curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
         | tar -xz -C /usr/local/bin kubeconform
@@ -303,7 +306,8 @@ k8s-deploy:
   resource_group: development
   # docker's client alone, which reads the image from its registry.
   before_script:
-    - apk add --no-cache bash docker-cli gettext kubectl
+    - apk add --no-cache bash curl docker-cli jq kubectl
+    - *install-helm
   script:
     - export MADMP_TAG="sha-$(echo "$CI_COMMIT_SHA" | cut -c1-7)"
     - bash kubernetes/scripts/deploy.sh gitlab-deploy

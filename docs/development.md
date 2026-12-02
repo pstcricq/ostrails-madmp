@@ -24,7 +24,7 @@ ostrails-madmp/
 │   ├── integration/          a PostgreSQL, the API, the image
 │   ├── smoke/                a stack running on this machine
 │   └── fixtures/             the DMPs they assess
-├── kubernetes/               the stack on Kubernetes: charts/, scripts/, k3d.yaml
+├── kubernetes/               the stack on Kubernetes: chart/, values.jq, scripts/, k3d.yaml
 ├── compose.yaml              the stack; compose.dev.yaml builds its image
 ├── docs/                     this site
 ├── Dockerfile, Makefile, mkdocs.yml, pyproject.toml, uv.lock
@@ -59,7 +59,7 @@ Each `madmp` command has a make target of the same name, and each CI job runs th
 | `make test-coverage` | Docker | both, failing under 95% of the lines; `ARGS=--cov-report=html` also writes the report into `.venv/htmlcov` |
 | `make test-smoke` | a stack running on this machine | 5 |
 
-The unit tests cover every module; `.env.example` against what `compose.yaml`, the charts and the commands read; the Kubernetes charts against `compose.yaml`, for their images and their tasks; and the values `render.sh` refuses. Both folders are laid out like `src/madmp/`: the tests of `model/merge.py` are in `tests/unit/model/test_merge.py`. The tests of a module at its root, such as `settings.py`, or of a file of the repository, such as `compose.yaml` or the `Dockerfile`, are at the root of their folder. The integration tests start from an empty database for each test, migrated and synced, and run the API through FastAPI's test client, the CLI, the image, and the document each project version's template renders with its required questions answered. testcontainers starts each container on a free port of the Docker daemon of `DOCKER_HOST`, and removes it at the end, even when the tests are stopped. Without Docker they are skipped, except in the CI, where they fail.
+The unit tests cover every module; `.env.example` against what `compose.yaml`, the chart and the commands read; the Kubernetes chart against `compose.yaml`, for its images, its servers and its tasks; and the values its schema refuses. Both folders are laid out like `src/madmp/`: the tests of `model/merge.py` are in `tests/unit/model/test_merge.py`. The tests of a module at its root, such as `settings.py`, or of a file of the repository, such as `compose.yaml` or the `Dockerfile`, are at the root of their folder. The integration tests start from an empty database for each test, migrated and synced, and run the API through FastAPI's test client, the CLI, the image, and the document each project version's template renders with its required questions answered. testcontainers starts each container on a free port of the Docker daemon of `DOCKER_HOST`, and removes it at the end, even when the tests are stopped. Without Docker they are skipped, except in the CI, where they fail.
 
 What is tested has a specification, or is an invariant true of any project rather than a fact about this one:
 

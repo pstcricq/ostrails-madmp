@@ -19,16 +19,16 @@ The API logs one line per write, the DMP and what happened, never the document.
 |---|---|---|
 | a rules file or a project | a **new version** file, then deploy | `dmp-api`, after `dmp-postgres-prepare` syncs the new definitions; `dsw-server-prepare` then publishes their packages |
 | the code of madmp | a commit, then deploy the new image | `dmp-api` |
-| the servers the stack runs | under compose, `make docker-down` first; then `STACK_SERVERS` and the addresses that go with it, and deploy. On Kubernetes, the objects of a server left out are kept, to delete by hand. Its data stays on its disk, and is not copied to the other | what reads the addresses |
-| a variable (an address) | the value, then deploy | the services that read it |
+| the servers the stack runs | under compose, `make docker-down` first; then `STACK_SERVERS` and the addresses that go with it, and deploy. On Kubernetes, Helm deletes the objects of a server left out, its disk kept. Its data stays on that disk, and is not copied to the other | what reads the addresses |
+| a variable (an address) | the value, then deploy | the services that read it; on Kubernetes, every service |
 | a secret | the value, then deploy | the same |
-| DS Wizard's version | the images of `dsw-server`, `dsw-docworker` and `dsw-client` in `compose.yaml` and in the charts of Kubernetes (`kubernetes/charts/base/`), the last patch of each for the same release, then deploy | DS Wizard's three services; its server migrates its database |
+| DS Wizard's version | the images of `dsw-server`, `dsw-docworker` and `dsw-client` in `compose.yaml` and in the chart of Kubernetes (`kubernetes/chart/templates/`), the last patch of each for the same release, then deploy | DS Wizard's three services; its server migrates its database |
 
 Deploying again is always safe: what did not change is left running.
 
 !!! warning "A database password is set once"
 
-    A PostgreSQL the stack runs creates its account at its first start, with the password of that moment. Changing `DMP_DB_PASSWORD` or `DSW_DB_PASSWORD` later changes what the services send, not what the server expects: change it on the server too (`ALTER USER`), or the services cannot connect. On Kubernetes, `deploy.sh` warns when it sees one change.
+    A PostgreSQL the stack runs creates its account at its first start, with the password of that moment. Changing `DMP_DB_PASSWORD` or `DSW_DB_PASSWORD` later changes what the services send, not what the server expects: change it on the server too (`ALTER USER`), or the services cannot connect. On Kubernetes, nothing warns of it.
 
 ## Resetting
 
@@ -46,7 +46,7 @@ DS Wizard creates its demo accounts again in a fresh database: `dsw-server-prepa
 |---|---|---|
 | compose says `required variable NAME is missing a value` | no `.env`, or an empty key in it | fill in `NAME` in `.env` |
 | a download answers 403 | a proxy changed the host of the link | it keeps the `Host` header, and `S3_URL` is the address the browser uses |
-| `render.sh` refuses a value | a key missing, or a server and an address that do not go together | the message names each key |
+| Helm refuses the values | a key missing, or a server and an address that do not go together | the message names each key |
 | a Deployment `NOT READY` | the reason follows on the same line | `k8s-ps`, then `k8s-logs s=<service>` |
 | `dsw-server-prepare` fails | the administrator, a package or the submission service | `make docker-logs s=dsw-server-prepare n=20` or `make k8s-logs s=dsw-server-prepare n=20`, then fix and start or deploy again |
 | the API does not start | a value missing, or a database without a migration | its first log lines name it |

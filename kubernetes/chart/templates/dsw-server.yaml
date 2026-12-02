@@ -11,6 +11,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dsw-server
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   replicas: 1
   selector:
@@ -18,8 +20,11 @@ spec:
       app: dsw-server
   template:
     metadata:
+      annotations:
+        checksum/values: {{ include "madmp.checksum" . }}
       labels:
         app: dsw-server
+        app.kubernetes.io/part-of: madmp
     spec:
       containers:
         - name: dsw-server
@@ -135,6 +140,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: dsw-server
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   selector:
     app: dsw-server
@@ -150,10 +157,13 @@ kind: Ingress
 metadata:
   name: dsw-server
   labels:
-    deploy-step: open
+    app.kubernetes.io/part-of: madmp
+    app.kubernetes.io/managed-by: Helm
+  {{- include "madmp.once-prepared" . | nindent 2 }}
 spec:
+  ingressClassName: {{ .Values.INGRESS_CLASS }}
   rules:
-    - host: placeholder
+    - host: {{ (urlParse .Values.config.DSW_API_URL).hostname }}
       http:
         paths:
           - path: /wizard-api

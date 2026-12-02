@@ -1,26 +1,34 @@
 # Creates DSW's administrator, DSW_ADMIN_USER, on a new instance, or logs in as
 # it, and deletes the demo accounts. Then publishes the KMs and the document
 # templates of the image DSW lacks, sets its submission service, and stops.
-#   deploy-step: prepare      deploy.sh applies it at each deployment, once
-#                             every pod is ready, on the new dsw-server
+#   helm.sh/hook              Helm runs it at each deployment, once every pod
+#                             is ready, on the new dsw-server. The deployment
+#                             fails when it fails.
+#   helm.sh/hook-delete-policy
+#                             the Job of the previous deployment is deleted
+#                             first, this one is kept with its logs
 #   restartPolicy Never       up to 2 retries on an error, each in a new pod
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: dsw-server-prepare
   labels:
-    deploy-step: prepare
+    app.kubernetes.io/part-of: madmp
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
 spec:
   backoffLimit: 2
   template:
     metadata:
       labels:
         app: dsw-server-prepare
+        app.kubernetes.io/part-of: madmp
     spec:
       restartPolicy: Never
       containers:
         - name: dsw-server-prepare
-          image: madmp:placeholder
+          image: {{ .Values.MADMP_IMAGE }}:{{ .Values.MADMP_TAG }}
           resources:
             requests:
               cpu: 10m

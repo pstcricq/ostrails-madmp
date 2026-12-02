@@ -79,6 +79,11 @@ RUN_ENV = $(RUN) $(if $(ENV_FILE),--env-file $(ENV_FILE))
 WITH_VALUES = $(if $(ENV_FILE),$(RUN_ENV))
 setting = $(or $($(1)),$(shell $(WITH_VALUES) printenv $(1)),$(error $(1) is not set))
 
+# The chart of the stack on Kubernetes, and its values, read from the
+# environment by values.jq and given to helm on stdin.
+CHART := kubernetes/chart
+VALUES = $(WITH_VALUES) jq -n -f kubernetes/values.jq
+
 help: ## Show this help
 	awk 'BEGIN {FS = ":.*##"; printf "Usage: make \033[36m<target>\033[0m\n\n"} \
 		/^[a-zA-Z0-9_-]+:.*##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 } \
@@ -202,10 +207,11 @@ k3d-down: ## Delete the cluster and everything on it
 
 ##@ Kubernetes (the k3d cluster, ENV_FILE=kubernetes/.env)
 
-# The objects built from the values, then each against the schema of its kind,
-# which kubeconform downloads.
-k8s-check: ## Build the objects and check them, no cluster
-	$(call run,objects="$$($(WITH_VALUES) bash kubernetes/scripts/render.sh)" && \
+# The values against the schema of the chart, the chart, then the objects it
+# builds, each against the schema of its kind, which kubeconform downloads.
+k8s-check: ## Check the values, the chart and its objects, no cluster
+	$(call run,$(VALUES) | helm lint --quiet --strict $(CHART) -f - && \
+		objects="$$($(VALUES) | helm template madmp $(CHART) -f -)" && \
 		printf '%s\n' "$$objects" | kubeconform -strict -summary -kubernetes-version $(KUBERNETES_VERSION))
 
 k8s-up: ## Build the madmp image, import it into k3d, deploy, wait

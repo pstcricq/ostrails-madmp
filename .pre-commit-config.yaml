@@ -17,9 +17,10 @@ repos:
       - id: check-merge-conflict
       - id: check-yaml
         # Several documents in one file are accepted. mkdocs.yml is left to
-        # `make docs-build`.
+        # `make docs-build`, the templates of the chart, YAML once Helm
+        # renders them, to `make k8s-check`.
         args: [--allow-multiple-documents]
-        exclude: ^mkdocs\.yml$
+        exclude: ^(mkdocs\.yml$|kubernetes/chart/templates/)
       - id: check-json
       - id: check-toml
       - id: check-added-large-files

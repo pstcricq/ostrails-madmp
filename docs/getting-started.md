@@ -9,7 +9,7 @@ From a fresh clone to a DS Wizard instance that stores what it submits, in four 
 | Python 3.12 and [uv](https://docs.astral.sh/uv/) 0.12.5 | the `madmp` command and its environment |
 | make | every step below |
 | Docker | the integration tests, the image and the stack |
-| kubectl, envsubst (gettext), [kubeconform](https://github.com/yannh/kubeconform) | the stack on Kubernetes |
+| kubectl, [Helm](https://helm.sh) 4, jq, [kubeconform](https://github.com/yannh/kubeconform) | the stack on Kubernetes |
 | [k3d](https://k3d.io) | a local Kubernetes cluster |
 
 ## 1. Install

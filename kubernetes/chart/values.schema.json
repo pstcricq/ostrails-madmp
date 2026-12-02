@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "The values of the chart, every key of .env.example but STACK_NAME, none empty",
+  "type": "object",
+  "required": ["MADMP_IMAGE", "MADMP_TAG", "INGRESS_CLASS", "config", "secrets"],
+  "properties": {
+    "MADMP_IMAGE": { "$ref": "#/definitions/filled" },
+    "MADMP_TAG": { "$ref": "#/definitions/filled" },
+    "INGRESS_CLASS": { "$ref": "#/definitions/filled" },
+    "imageId": { "type": "string" },
+    "config": {
+      "type": "object",
+      "required": [
+        "STACK_SERVERS",
+        "DMP_DB_HOST", "DMP_DB_PORT", "DMP_DB_NAME",
+        "DSW_CLIENT_URL", "DSW_API_URL",
+        "DSW_DB_HOST", "DSW_DB_PORT", "DSW_DB_NAME",
+        "S3_URL", "S3_BUCKET"
+      ],
+      "properties": {
+        "STACK_SERVERS": {
+          "type": "string",
+          "pattern": "^(none|(dmp-database|dsw-database|storage)(,(dmp-database|dsw-database|storage))*)$"
+        },
+        "DMP_DB_PORT": { "$ref": "#/definitions/port" },
+        "DSW_DB_PORT": { "$ref": "#/definitions/port" },
+        "DSW_CLIENT_URL": { "$ref": "#/definitions/url" },
+        "DSW_API_URL": { "$ref": "#/definitions/url" },
+        "S3_URL": { "$ref": "#/definitions/url" }
+      },
+      "additionalProperties": { "$ref": "#/definitions/filled" }
+    },
+    "secrets": {
+      "type": "object",
+      "required": [
+        "DMP_DB_USER", "DMP_DB_PASSWORD",
+        "DMP_API_TEMPLATE_TOKEN", "DMP_API_READ_TOKEN", "DMP_API_WRITE_TOKEN",
+        "DSW_ADMIN_USER", "DSW_ADMIN_PASSWORD",
+        "DSW_SECRET", "DSW_RSA_PRIVATE_KEY",
+        "DSW_DB_USER", "DSW_DB_PASSWORD",
+        "S3_USER", "S3_PASSWORD"
+      ],
+      "additionalProperties": { "$ref": "#/definitions/filled" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "filled": { "type": "string", "minLength": 1 },
+    "port": { "type": "string", "pattern": "^[0-9]+$" },
+    "url": { "type": "string", "pattern": "^https?://[^/:]+" }
+  }
+}

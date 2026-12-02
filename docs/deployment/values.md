@@ -7,7 +7,7 @@ cp .env.example .env               # Docker Compose, and the make targets
 cp .env.example kubernetes/.env    # Kubernetes
 ```
 
-**The rule:** every key is empty and yours to fill in, and what needs it names it when it is missing. Docker Compose leaves the last section, `INGRESS_CLASS`, empty. What is the same everywhere is not a key: the image versions, on each service of `compose.yaml` and of the charts, and the address DS Wizard sends a submitted document to, are written in the project. Above each key, the example file gives an example, or the command that makes or finds its value:
+**The rule:** every key is empty and yours to fill in, and what needs it names it when it is missing. Docker Compose leaves the last section, `INGRESS_CLASS`, empty. What is the same everywhere is not a key: the image versions, on each service of `compose.yaml` and of the chart, and the address DS Wizard sends a submitted document to, are written in the project. Above each key, the example file gives an example, or the command that makes or finds its value:
 
 | An example marked | is for |
 |---|---|
@@ -47,7 +47,7 @@ A key ending in `_USER`, `_PASSWORD`, `_SECRET`, `_TOKEN` or `_PRIVATE_KEY` is a
 
 Every variable of `compose.yaml` is written `${NAME:?}`: compose names each one that is unset or empty, `STACK_NAME` first and alone, then all the others at once, and starts nothing. `.env` follows compose's own syntax: a value on several lines goes between double quotes, and one holding a `$` between single quotes, else compose reads a variable there.
 
-Unit tests keep the files in step: `.env.example` holds every key `compose.yaml`, the charts and the commands read, and nothing else; every key is empty and has its examples above it, one for every case or one for each.
+Unit tests keep the files in step: `.env.example` holds every key `compose.yaml`, the chart and the commands read, and nothing else; every key is empty and has its examples above it, one for every case or one for each.
 
 No key has a default value: a default address is one deployment's address baked into every other.
 
@@ -67,15 +67,17 @@ A stack's `.env` names its servers as the stack's containers reach them, `dmp-po
 
 The `k8s-*` targets read `kubernetes/.env` the way the other targets read `.env`, with `uv run --env-file`: a variable of the environment replaces the one of the file, and without a file the environment gives them all, which is how the CI and the CD run.
 
-`kubernetes/scripts/render.sh` then checks them, before anything is built:
+`kubernetes/values.jq` gives them to Helm, an unset or empty one left out, and the chart checks them before anything is built:
 
-1. **Every key of `.env.example` is set.**
-2. **`STACK_SERVERS`** is `none`, or a list of the three names.
+1. **Every key of `.env.example` is set**, but `STACK_NAME`, the namespace.
+2. **`STACK_SERVERS`** is `none`, or a list of the three names; each port is a number, each URL has a host.
 3. **The address of each database** goes with it: `DMP_DB_HOST=dmp-postgres` without `dmp-database` is refused, for instance.
 
 ```text
-error: DMP_DB_NAME is not set
-error: DSW_RSA_PRIVATE_KEY is not set
+Error: values don't meet the specifications of the schema(s) in the following chart(s):
+madmp:
+- at '': missing property 'INGRESS_CLASS'
+- at '/config': missing property 'DMP_DB_NAME'
 ```
 
-Every error of a step is reported at once, so a fresh target is fixed in one pass. A port that is not a number is refused by `make k8s-check`, or by the cluster.
+Every error of the schema is reported at once, so a fresh target is fixed in one pass.

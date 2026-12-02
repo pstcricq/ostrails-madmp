@@ -56,10 +56,10 @@ DS Wizard has one address for its files, `S3_URL`. It writes there, and signs th
 
 | | Docker Compose | Kubernetes |
 |---|---|---|
-| Described in | `compose.yaml` | `kubernetes/charts/`, kustomize |
+| Described in | `compose.yaml` | `kubernetes/chart/`, a Helm chart |
 | Values | the environment, then `.env` | the environment, then `kubernetes/.env` |
-| Optional servers | compose profiles, those of `STACK_SERVERS`, given by make | kustomize components, those of `STACK_SERVERS` |
-| Start order | `depends_on`, health checks | init containers, Jobs, the steps of `deploy.sh` |
+| Optional servers | compose profiles, those of `STACK_SERVERS`, given by make | templates kept or left out, by `STACK_SERVERS` |
+| Start order | `depends_on`, health checks | init containers, Jobs, Helm's wait and hooks |
 | DS Wizard opens | the interface, once prepared; its API, at once | the interface and its API, once prepared on a first deployment |
 | Reached at | ports on `127.0.0.1` | an Ingress, by host and path |
 | Data | named volumes | PersistentVolumeClaims |
@@ -67,7 +67,7 @@ DS Wizard has one address for its files, `S3_URL`. It writes there, and signs th
 | Start on this machine | `make docker-up` | `make k8s-up`, on k3d |
 | Deploy elsewhere | `docker compose up` with `compose.yaml` alone, on a docker host | `deploy.sh <context>`, by the job `k8s-deploy` or by hand |
 
-`docker-up` and `k8s-up` are for this machine: they build the image, then start the stack. Elsewhere, whoever deploys, a person or a CD job, runs compose with the same file, or `deploy.sh`. The Kubernetes scripts follow one split: **render** builds the objects, **prepare** readies this machine (build the image, import it into k3d) then deploys, **deploy** only deploys.
+`docker-up` and `k8s-up` are for this machine: they build the image, then start the stack. Elsewhere, whoever deploys, a person or a CD job, runs compose with the same file, or `deploy.sh`. The Kubernetes scripts follow one split: **prepare** readies this machine (build the image, import it into k3d) then deploys, **deploy** only deploys, with Helm.
 
 ## The madmp image
 

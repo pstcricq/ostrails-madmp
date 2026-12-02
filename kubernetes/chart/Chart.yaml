@@ -1,0 +1,9 @@
+# The stack on Kubernetes: the DMP API and DS Wizard, with the servers
+# STACK_SERVERS names. Its values come from the environment, through
+# ../values.jq; values.schema.json says which are required.
+apiVersion: v2
+name: madmp
+description: The DMP API and DS Wizard, with the servers they need
+type: application
+# The version of the chart alone, which is deployed from this repository.
+version: 1.0.0

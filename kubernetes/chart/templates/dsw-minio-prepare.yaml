@@ -2,17 +2,22 @@
 # is missing, tried again every 2 s until MinIO accepts the account and the
 # bucket, the last answer of mc printed. An existing bucket is left as it is.
 # With another server, checks that the bucket is there. Then stops.
+#   its name                  one Job per revision of the release: a Job never
+#                             changes, Helm deletes the previous one
 #   restartPolicy OnFailure   up to 10 retries on an error
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: dsw-minio-prepare
+  name: dsw-minio-prepare-{{ .Release.Revision }}
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   backoffLimit: 10
   template:
     metadata:
       labels:
         app: dsw-minio-prepare
+        app.kubernetes.io/part-of: madmp
     spec:
       restartPolicy: OnFailure
       containers:

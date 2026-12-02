@@ -1,0 +1,4 @@
+The stack is up in the namespace {{ .Release.Namespace }}.
+  Client   {{ .Values.config.DSW_CLIENT_URL }}
+  API      {{ .Values.config.DSW_API_URL }}
+  DMP API  {{ with urlParse .Values.config.DSW_API_URL }}{{ .scheme }}://{{ .host }}/dmp-api{{ end }}

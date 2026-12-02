@@ -4,6 +4,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dmp-api
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   replicas: 1
   selector:
@@ -11,8 +13,15 @@ spec:
       app: dmp-api
   template:
     metadata:
+      annotations:
+        checksum/values: {{ include "madmp.checksum" . }}
+        # The id of an image rebuilt under the same tag, given on k3d.
+        {{- with .Values.imageId }}
+        image-id: {{ . }}
+        {{- end }}
       labels:
         app: dmp-api
+        app.kubernetes.io/part-of: madmp
     spec:
       # Run in order, each to its end, before the API starts.
       initContainers:
@@ -66,7 +75,7 @@ spec:
         # copies in the definitions it carries, as the account that owns the
         # tables.
         - name: dmp-postgres-prepare
-          image: madmp:placeholder
+          image: {{ .Values.MADMP_IMAGE }}:{{ .Values.MADMP_TAG }}
           resources:
             requests:
               cpu: 10m
@@ -105,7 +114,7 @@ spec:
                   key: DMP_DB_PASSWORD
       containers:
         - name: dmp-api
-          image: madmp:placeholder
+          image: {{ .Values.MADMP_IMAGE }}:{{ .Values.MADMP_TAG }}
           resources:
             requests:
               cpu: 10m
@@ -184,6 +193,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: dmp-api
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
   selector:
     app: dmp-api
@@ -198,9 +209,12 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: dmp-api
+  labels:
+    app.kubernetes.io/part-of: madmp
 spec:
+  ingressClassName: {{ .Values.INGRESS_CLASS }}
   rules:
-    - host: placeholder
+    - host: {{ (urlParse .Values.config.DSW_API_URL).hostname }}
       http:
         paths:
           - path: /dmp-api

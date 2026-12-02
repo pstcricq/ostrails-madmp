@@ -211,9 +211,9 @@ jobs:
         run: make docker-ps docker-logs n=50
 
   # The same test values, the addresses through the cluster's ingress, and
-  # Kubernetes' own key: the charts checked with them, then the stack deployed
+  # Kubernetes' own key: the chart checked with them, then the stack deployed
   # twice on the k3d cluster on the runner, for the same checks as docker.
-  # kubectl, envsubst and curl come with the runner, kubeconform and k3d from
+  # kubectl, jq and curl come with the runner, Helm, kubeconform and k3d from
   # their releases.
   k8s:
     runs-on: ubuntu-latest
@@ -225,6 +225,11 @@ jobs:
       INGRESS_CLASS: traefik
     steps:
       - uses: actions/checkout@v5
+      - &install-helm
+        name: Install Helm
+        run: |
+          curl -fsSL https://get.helm.sh/helm-v4.3.0-linux-amd64.tar.gz \
+            | sudo tar -xz -C /usr/local/bin --strip-components=1 linux-amd64/helm
       - name: Install kubeconform
         run: |
           curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
@@ -235,7 +240,7 @@ jobs:
             https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
           sudo chmod +x /usr/local/bin/k3d
       - *test-values
-      - name: Check the values and the charts
+      - name: Check the values and the chart
         run: make k8s-check
       - name: Create the cluster
         run: make k3d-up
@@ -332,6 +337,7 @@ jobs:
     concurrency: development
     steps:
       - uses: actions/checkout@v5
+      - *install-helm
       - name: Deploy the stack
         env:
           KUBECONFIG_FILE: ${{ secrets.KUBECONFIG }}

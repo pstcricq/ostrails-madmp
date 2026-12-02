@@ -45,7 +45,7 @@ flowchart LR
 | [`Dockerfile`](Dockerfile) | the madmp image, which serves the DMP API and runs any `madmp` command |
 | [`compose.yaml`](compose.yaml) | the stack under Docker Compose, the DMP API and DS Wizard with their servers; [`compose.dev.yaml`](compose.dev.yaml) builds its madmp image from this checkout |
 | [`.env.example`](.env.example) | the values of the stack, under docker and on Kubernetes, and of the make targets; copied to `.env` and to `kubernetes/.env`, its keys filled in |
-| [`kubernetes/`](kubernetes) | the same stack on Kubernetes: its charts (`charts/`), its scripts (`scripts/`) and its local cluster (`k3d.yaml`) |
+| [`kubernetes/`](kubernetes) | the same stack on Kubernetes: its Helm chart (`chart/`), its values (`values.jq`), its scripts (`scripts/`) and its local cluster (`k3d.yaml`) |
 | [`tests/`](tests) | the unit and integration tests, laid out like `src/madmp/`, the smoke tests, and the DMPs they assess (`tests/fixtures/`) |
 
 ## Requirements
@@ -53,7 +53,7 @@ flowchart LR
 - Python 3.12 and [uv](https://docs.astral.sh/uv/) 0.12.5
 - make
 - Docker, for the integration tests, the image and the stack
-- kubectl, envsubst (gettext) and [kubeconform](https://github.com/yannh/kubeconform), for the stack on Kubernetes, and [k3d](https://k3d.io) for its local cluster
+- kubectl, [Helm](https://helm.sh) 4, jq and [kubeconform](https://github.com/yannh/kubeconform), for the stack on Kubernetes, and [k3d](https://k3d.io) for its local cluster
 
 ## Quick start
 
@@ -179,7 +179,7 @@ The cluster's ingress listens on 127.0.0.1:8090: DS Wizard opens at http://local
 
 Each deployment ends with `dsw-server-prepare`. On a first one, DS Wizard opens once it has succeeded.
 
-The `k8s-*` targets act on this cluster only. On any other one, `deploy.sh` deploys the values of `<file>`. The namespace `STACK_NAME` exists beforehand, and the cluster pulls the madmp image from `MADMP_IMAGE`, found in its registry before anything is applied:
+The `k8s-*` targets act on this cluster only. On any other one, `deploy.sh` deploys the values of `<file>` with Helm. The namespace `STACK_NAME` exists beforehand, and the cluster pulls the madmp image from `MADMP_IMAGE`, found in its registry before anything is applied:
 
 ```bash
 uv run --env-file <file> bash kubernetes/scripts/deploy.sh <context of kubectl>
@@ -187,7 +187,7 @@ uv run --env-file <file> bash kubernetes/scripts/deploy.sh <context of kubectl>
 
 | | |
 |---|---|
-| `make k8s-check` | the objects of the stack, built from the values and checked against the Kubernetes schemas |
+| `make k8s-check` | the values and the chart checked by Helm, then the objects it builds against the Kubernetes schemas |
 | `make k8s-up` | the madmp image built and imported into k3d, the stack deployed, DS Wizard prepared then opened |
 | `make k8s-ps` | the pods, their state and the last events |
 | `make k8s-logs` | the logs, `s=<service>` for one, a task such as `dsw-server-prepare` included, `n=<lines>` for the last ones |

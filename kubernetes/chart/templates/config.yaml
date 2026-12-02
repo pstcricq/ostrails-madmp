@@ -1,0 +1,25 @@
+{{- include "madmp.check-servers" . }}
+# The values the pods read, by their key (the `key:` of the other templates):
+# the ConfigMap holds the variables, the Secret the secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: madmp-config
+  labels:
+    app.kubernetes.io/part-of: madmp
+data:
+  {{- range $key, $value := .Values.config }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: madmp-secrets
+  labels:
+    app.kubernetes.io/part-of: madmp
+type: Opaque
+data:
+  {{- range $key, $value := .Values.secrets }}
+  {{ $key }}: {{ $value | b64enc }}
+  {{- end }}
